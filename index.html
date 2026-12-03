@@ -58,7 +58,7 @@
 <body class="bg-slate-50 text-slate-800 font-sans antialiased selection:bg-line/20 selection:text-slate-900">
 
     <!-- ===================================================================== -->
-    <!-- 1. LINE 登入畫面 (未登入狀態顯示)                                       -->
+    <!-- 1. LINE 正式登入畫面 (未登入狀態顯示，已取消測試人員名單)               -->
     <!-- ===================================================================== -->
     <div id="login-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 relative overflow-hidden">
         <!-- 背景裝飾光暈 -->
@@ -78,46 +78,51 @@
             <!-- 登入操作區 -->
             <div class="p-8 pt-6 space-y-5">
                 <!-- 連線模式狀態指示條 -->
-                <div id="login-mode-banner" class="bg-emerald-50 border border-emerald-200/70 rounded-2xl p-3.5 text-xs text-emerald-800 flex items-start justify-between gap-2.5">
+                <div id="login-mode-banner" class="bg-sky-50 border border-sky-200 rounded-2xl p-3.5 text-xs text-sky-900 flex items-start justify-between gap-2.5">
                     <div class="flex items-start gap-2.5">
                         <i data-lucide="cloud" class="w-4 h-4 text-line shrink-0 mt-0.5"></i>
                         <div id="login-mode-text">
-                            <span class="font-semibold">本機展示模式：</span>
-                            尚未連結公司雲端資料庫，您可先體驗四層權限，或點擊右側「設定連線」連結公司 Google 雲端。
+                            <span class="font-semibold text-sky-700">☁️ 企業雲端即時同步已啟用：</span>
+                            已連結公司 Google Sheets 資料庫與 Drive 報告書空間。
                         </div>
                     </div>
-                    <button type="button" onclick="openQuickCloudConnectModal()" class="shrink-0 px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-emerald-700 font-semibold hover:bg-emerald-100 transition">
+                    <button type="button" onclick="openQuickCloudConnectModal()" class="shrink-0 px-2.5 py-1 rounded-lg bg-white border border-sky-200 text-sky-700 font-semibold hover:bg-sky-100 transition">
                         設定連線
                     </button>
                 </div>
 
-                <!-- 正式 LINE LIFF 登入區 (當已設定 LIFF ID 時顯示) -->
-                <div id="real-liff-login-box" class="hidden space-y-3">
+                <!-- 正式 LINE LIFF 登入區 (公司正式版：僅開放 LINE 帳號登入) -->
+                <div id="real-liff-login-box" class="space-y-3">
                     <button type="button" onclick="performRealLiffLogin()" class="w-full py-3.5 px-5 rounded-2xl bg-line hover:bg-line-dark active:scale-[0.99] text-white font-semibold shadow-lg shadow-line/25 transition flex items-center justify-center gap-3 text-base">
                         <svg class="w-6 h-6 fill-current" viewBox="0 0 24 24" aria-hidden="true">
                             <path d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63h2.386c.346 0 .627.285.627.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.27.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63.346 0 .628.285.628.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63.348 0 .63.285.63.63v4.141h1.756c.348 0 .629.283.629.63 0 .344-.282.629-.629.629M24 10.314C24 4.943 18.615.572 12 .572S0 4.943 0 10.314c0 4.811 4.27 8.842 10.035 9.608.391.082.923.258 1.058.59.12.301.079.766.038 1.08l-.164 1.02c-.045.301-.24 1.186 1.049.645 1.291-.539 6.916-4.078 9.436-6.975C23.176 14.393 24 12.458 24 10.314"/>
                         </svg>
                         使用公司 LINE 帳號正式登入
                     </button>
-                    <p class="text-[11px] text-center text-slate-400">首次登入將自動建立帳號，並由總管理者核定權限</p>
+                    <p class="text-[11px] text-center text-slate-400 leading-relaxed">
+                        首次登入將自動提交加入申請，須經總管理者於「人員考核與任用」審核核准後方可進入系統
+                    </p>
                 </div>
 
-                <!-- 選擇模擬或雲端帳號登入區 -->
-                <div id="demo-login-box" class="space-y-4">
-                    <div class="space-y-2.5">
-                        <label id="login-list-label" class="block text-xs font-semibold uppercase tracking-wider text-slate-500">選擇 LINE 帳號登入 (四層權限體驗)</label>
-                        <div id="login-role-list" class="space-y-2 max-h-64 overflow-y-auto pr-1">
-                            <!-- 由 JS 動態產生帳號列表 -->
-                        </div>
+                <!-- 新成員待總管理者審核畫面 -->
+                <div id="pending-approval-box" class="hidden space-y-4 bg-amber-50 border border-amber-200 rounded-2xl p-5 text-center">
+                    <div class="w-12 h-12 mx-auto rounded-full bg-amber-100 text-amber-600 flex items-center justify-center">
+                        <i data-lucide="clock" class="w-6 h-6"></i>
                     </div>
-
-                    <!-- LINE 登入主按鈕 -->
-                    <button id="btn-line-login" type="button" onclick="performLineLogin()" class="w-full py-3.5 px-5 rounded-2xl bg-line hover:bg-line-dark active:scale-[0.99] text-white font-semibold shadow-lg shadow-line/25 transition flex items-center justify-center gap-3 text-base">
-                        <svg class="w-6 h-6 fill-current" viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63h2.386c.346 0 .627.285.627.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.27.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63.346 0 .628.285.628.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63.348 0 .63.285.63.63v4.141h1.756c.348 0 .629.283.629.63 0 .344-.282.629-.629.629M24 10.314C24 4.943 18.615.572 12 .572S0 4.943 0 10.314c0 4.811 4.27 8.842 10.035 9.608.391.082.923.258 1.058.59.12.301.079.766.038 1.08l-.164 1.02c-.045.301-.24 1.186 1.049.645 1.291-.539 6.916-4.078 9.436-6.975C23.176 14.393 24 12.458 24 10.314"/>
-                        </svg>
-                        使用選定帳號登入系統
-                    </button>
+                    <div>
+                        <h3 class="font-bold text-slate-900 text-base">帳號加入審核中</h3>
+                        <p id="pending-user-info" class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+                            您的 LINE 帳號已送出加入申請，請通知總管理者進入「人員考核與任用」完成審核。
+                        </p>
+                    </div>
+                    <div class="flex gap-2 pt-1">
+                        <button type="button" onclick="checkPendingApprovalStatus()" class="flex-1 py-2.5 px-4 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold transition">
+                            重新檢查審核狀態
+                        </button>
+                        <button type="button" onclick="logout()" class="py-2.5 px-4 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs font-semibold transition">
+                            登出
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -146,14 +151,10 @@
                 <!-- 由 JS 依權限渲染 -->
             </nav>
 
-            <!-- 左下角快速身分切換 (方便展示四層權限差異) -->
-            <div class="p-4 border-t border-slate-800 bg-slate-950/40">
-                <label class="block text-[11px] font-medium text-slate-400 mb-1.5 flex items-center gap-1.5">
-                    <i data-lucide="repeat" class="w-3.5 h-3.5 text-line"></i> 快速切換測試身分 (LINE)
-                </label>
-                <select id="quick-user-switch" onchange="switchUserById(this.value)" class="w-full bg-slate-800 text-slate-100 text-xs rounded-xl px-3 py-2.5 border border-slate-700 focus:outline-none focus:border-line cursor-pointer">
-                    <!-- 動態填入所有使用者 -->
-                </select>
+            <!-- 底部公司正式版標示 -->
+            <div class="p-4 border-t border-slate-800 bg-slate-950/40 text-[11px] text-slate-400 flex items-center justify-between">
+                <span>孟義工程有限公司</span>
+                <span class="px-2 py-0.5 rounded-full bg-line/15 text-line font-semibold">正式版</span>
             </div>
         </aside>
 
@@ -172,9 +173,9 @@
                 </button>
             </div>
             <nav id="mobile-nav" class="flex-1 p-4 space-y-1.5 overflow-y-auto"></nav>
-            <div class="p-4 border-t border-slate-800">
-                <label class="block text-xs text-slate-400 mb-1.5">快速切換測試帳號</label>
-                <select id="mobile-user-switch" onchange="switchUserById(this.value); toggleMobileDrawer(false);" class="w-full bg-slate-800 text-white text-xs rounded-xl px-3 py-2.5 border border-slate-700"></select>
+            <div class="p-4 border-t border-slate-800 text-[11px] text-slate-400 flex items-center justify-between">
+                <span>孟義工程有限公司</span>
+                <span class="px-2 py-0.5 rounded-full bg-line/15 text-line font-semibold">正式版</span>
             </div>
         </aside>
 
@@ -193,7 +194,7 @@
                     <!-- 雲端同步狀態與立即重新整理鈕 -->
                     <button id="btn-cloud-sync-status" type="button" onclick="handleHeaderSyncClick()" title="點擊重新同步雲端資料或設定企業雲端" class="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition flex items-center gap-1.5 text-xs font-semibold">
                         <span id="cloud-status-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
-                        <span id="cloud-status-label" class="hidden md:inline">本機展示模式</span>
+                        <span id="cloud-status-label" class="hidden md:inline">企業雲端已連線</span>
                         <i id="cloud-sync-icon" data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
                     </button>
 
@@ -203,7 +204,7 @@
                         <span class="hidden sm:inline">條碼快查</span>
                     </button>
 
-                    <!-- LINE Bot 推播模擬器按鈕 -->
+                    <!-- LINE Bot 推播抽屜按鈕 -->
                     <button type="button" onclick="toggleLineDrawer(true)" class="relative p-2.5 rounded-xl bg-line/10 hover:bg-line/20 text-line-dark transition flex items-center gap-1.5 text-xs font-semibold border border-line/25">
                         <i data-lucide="message-square-dot" class="w-4 h-4"></i>
                         <span class="hidden sm:inline">LINE Bot 推播</span>
@@ -237,7 +238,7 @@
     </div>
 
     <!-- ===================================================================== -->
-    <!-- 3. LINE Bot 官方帳號推播模擬抽屜 (右側滑出)                             -->
+    <!-- 3. LINE Bot 官方帳號推播抽屜 (右側滑出)                                 -->
     <!-- ===================================================================== -->
     <div id="line-drawer-overlay" onclick="toggleLineDrawer(false)" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-40 hidden"></div>
     <div id="line-drawer" class="fixed top-0 right-0 bottom-0 w-full max-w-md bg-line-chatbg z-50 transform translate-x-full transition-transform duration-200 flex flex-col shadow-2xl">
@@ -252,7 +253,7 @@
                         儀器管家 LINE Bot
                         <span class="px-1.5 py-0.5 text-[10px] rounded bg-line text-white font-semibold">官方認證</span>
                     </div>
-                    <div class="text-[11px] text-slate-300" id="line-webhook-status-label">模擬推播模式 (即時記錄所有通知)</div>
+                    <div class="text-[11px] text-slate-300" id="line-webhook-status-label">已連結企業雲端 GAS (同步發送真實 LINE Bot 推播)</div>
                 </div>
             </div>
             <button type="button" onclick="toggleLineDrawer(false)" class="p-2 rounded-xl hover:bg-white/10 text-slate-300">
@@ -262,7 +263,7 @@
 
         <!-- 篩選收件對象提示 -->
         <div class="px-4 py-2 bg-[#1e2738]/90 text-[11px] text-slate-200 flex items-center justify-between">
-            <span>即時檢視系統發送給各管理層的 LINE Flex 訊息</span>
+            <span>即時檢視系統發送給各管理層的 LINE 推播紀錄</span>
             <button type="button" onclick="runCalibrationAlertCheck(true)" class="text-line hover:underline font-semibold flex items-center gap-1">
                 <i data-lucide="bell-ring" class="w-3.5 h-3.5"></i> 立即掃描到期警示
             </button>
@@ -298,7 +299,7 @@
     <script>
         /**
          * ====================================================================
-         * ★ 公司內部上線設定區 (已寫入您的 Google Apps Script 與 LINE LIFF ID)
+         * ★ 公司內部正式上線設定區 (已寫入最新版 Google Apps Script 與 LINE LIFF ID)
          * ====================================================================
          */
         const COMPANY_CONFIG = {
@@ -310,7 +311,8 @@
             AUTO_SYNC_INTERVAL_MS: 30000
         };
 
-        const STORAGE_KEY_CONFIG = 'instrumflow_company_config_v1';
+        // 升級設定快取版本號，確保瀏覽器自動切換至上方最新版 GAS_API_URL
+        const STORAGE_KEY_CONFIG = 'instrumflow_company_config_v3';
 
         /**
          * ====================================================================
@@ -322,7 +324,7 @@
                 key: 'SUPER_ADMIN',
                 label: '總管理者',
                 level: 1,
-                desc: '考核任用各管理層人員，並擁有全系統審核、儀器、校正與設定權限',
+                desc: '考核任用各管理層、審核新成員加入與刪除人員，並擁有全系統審核、儀器、校正與設定權限',
                 badgeClass: 'bg-purple-50 text-purple-700 border-purple-200',
                 permissions: ['APPOINT_USERS', 'MANAGE_INSTRUMENTS', 'APPROVE_BORROW', 'MANAGE_CALIBRATION', 'BORROW_RETURN', 'SYSTEM_SETTINGS']
             },
@@ -435,12 +437,12 @@
 
         /**
          * ====================================================================
-         * 系統狀態儲存 (支援本機展示模式 + Google Sheets / Drive 企業雲端即時同步模式)
+         * 系統狀態儲存 (正式公司雲端同步版：無內建測試人員名單)
          * ====================================================================
          */
         const state = {
             currentUser: null,
-            selectedLoginUserId: 'U_SUPER_01',
+            pendingUser: null,
             currentView: 'dashboard',
             cloudSyncing: false,
             lastSyncTime: null,
@@ -464,268 +466,17 @@
                 autoNotifyOnCalibration: true
             },
 
-            // 使用者名單 (模擬透過 LINE 登入註冊之成員，涵蓋四個管理層級)
-            users: [
-                {
-                    id: 'U_SUPER_01',
-                    lineId: 'U8a1f...90c1',
-                    name: '陳志豪',
-                    dept: '品保管理處',
-                    role: 'SUPER_ADMIN',
-                    avatarText: '豪',
-                    avatarBg: 'bg-purple-600',
-                    active: true,
-                    joinedAt: getDateOffset(-180)
-                },
-                {
-                    id: 'U_INST_01',
-                    lineId: 'U4c9d...31b2',
-                    name: '林佳穎',
-                    dept: '儀器倉儲組',
-                    role: 'INSTRUMENT_ADMIN',
-                    avatarText: '穎',
-                    avatarBg: 'bg-sky-600',
-                    active: true,
-                    joinedAt: getDateOffset(-140)
-                },
-                {
-                    id: 'U_CAL_01',
-                    lineId: 'U7e2b...88f4',
-                    name: '張建宏',
-                    dept: '校驗實驗室',
-                    role: 'CALIBRATION_ADMIN',
-                    avatarText: '宏',
-                    avatarBg: 'bg-amber-600',
-                    active: true,
-                    joinedAt: getDateOffset(-120)
-                },
-                {
-                    id: 'U_USER_01',
-                    lineId: 'U1f5a...62e9',
-                    name: '王美玲',
-                    dept: '研發測試部',
-                    role: 'GENERAL_USER',
-                    avatarText: '玲',
-                    avatarBg: 'bg-emerald-600',
-                    active: true,
-                    joinedAt: getDateOffset(-60)
-                },
-                {
-                    id: 'U_USER_02',
-                    lineId: 'U9b3c...47d0',
-                    name: '黃冠宇',
-                    dept: '製程品管部',
-                    role: 'GENERAL_USER',
-                    avatarText: '宇',
-                    avatarBg: 'bg-teal-600',
-                    active: true,
-                    joinedAt: getDateOffset(-30)
-                }
-            ],
+            // 正式成員名單 (由公司 Google Sheets 雲端即時同步，已完全取消測試人員名單)
+            users: [],
 
-            // 儀器倉儲目錄
-            instruments: [
-                {
-                    id: 'EQ-OSC-001',
-                    location: 'A-01-01',
-                    name: '高精度數位儲存示波器 (1GHz)',
-                    brand: 'Keysight',
-                    model: 'DSOX3104T',
-                    serialNo: 'MY58102934',
-                    category: '電氣量測',
-                    status: 'AVAILABLE',
-                    lastCalDate: getDateOffset(-348),
-                    nextCalDate: getDateOffset(17),
-                    calCycleDays: 365,
-                    currentHolderId: null,
-                    currentDueDate: null,
-                    report: {
-                        certNo: 'TAF-2025-08912',
-                        labName: '財團法人全國認證基金會 (TAF) 校驗中心',
-                        fileName: 'EQ-OSC-001_校正報告書.pdf',
-                        uploadedBy: '張建宏',
-                        uploadedAt: getDateOffset(-346),
-                        fileUrl: null,
-                        fileSize: '428 KB',
-                        isSample: true
-                    }
-                },
-                {
-                    id: 'EQ-DMM-002',
-                    location: 'A-01-02',
-                    name: '六位半高精度數位萬用電表',
-                    brand: 'Fluke',
-                    model: '8846A',
-                    serialNo: 'FL99201841',
-                    category: '電氣量測',
-                    status: 'BORROWED',
-                    lastCalDate: getDateOffset(-353),
-                    nextCalDate: getDateOffset(12),
-                    calCycleDays: 365,
-                    currentHolderId: 'U_USER_01',
-                    currentDueDate: getDateOffset(3),
-                    report: {
-                        certNo: 'TAF-2025-07451',
-                        labName: '工業技術研究院量測中心',
-                        fileName: 'EQ-DMM-002_校正報告書.pdf',
-                        uploadedBy: '張建宏',
-                        uploadedAt: getDateOffset(-351),
-                        fileUrl: null,
-                        fileSize: '390 KB',
-                        isSample: true
-                    }
-                },
-                {
-                    id: 'EQ-ENV-003',
-                    location: 'B-02-01',
-                    name: '紅外線熱像儀 (工業防爆級)',
-                    brand: 'FLIR',
-                    model: 'E8-XT',
-                    serialNo: 'FR77410291',
-                    category: '溫濕度與熱學',
-                    status: 'PENDING_BORROW',
-                    lastCalDate: getDateOffset(-120),
-                    nextCalDate: getDateOffset(245),
-                    calCycleDays: 365,
-                    currentHolderId: null,
-                    currentDueDate: null,
-                    report: {
-                        certNo: 'CAL-2026-01129',
-                        labName: '台灣檢驗科技 SGS 校正實驗室',
-                        fileName: 'EQ-ENV-003_校正報告書.pdf',
-                        uploadedBy: '張建宏',
-                        uploadedAt: getDateOffset(-118),
-                        fileUrl: null,
-                        fileSize: '512 KB',
-                        isSample: true
-                    }
-                },
-                {
-                    id: 'EQ-TRQ-004',
-                    location: 'C-03-04',
-                    name: '數位扭力扳手校驗儀',
-                    brand: 'Tohnichi',
-                    model: 'CEM50N3X12D',
-                    serialNo: 'TN4410829',
-                    category: '力學與尺寸',
-                    status: 'CALIBRATING',
-                    lastCalDate: getDateOffset(-369),
-                    nextCalDate: getDateOffset(-4),
-                    calCycleDays: 365,
-                    currentHolderId: null,
-                    currentDueDate: null,
-                    report: {
-                        certNo: 'TAF-2025-02119',
-                        labName: '電子檢驗中心 ETC 校驗室',
-                        fileName: 'EQ-TRQ-004_舊版校正報告.pdf',
-                        uploadedBy: '張建宏',
-                        uploadedAt: getDateOffset(-368),
-                        fileUrl: null,
-                        fileSize: '366 KB',
-                        isSample: true
-                    }
-                },
-                {
-                    id: 'EQ-MIC-005',
-                    location: 'C-01-03',
-                    name: '數位外徑分厘卡 (0-25mm)',
-                    brand: 'Mitutoyo',
-                    model: '293-240-30',
-                    serialNo: 'MT30918442',
-                    category: '力學與尺寸',
-                    status: 'AVAILABLE',
-                    lastCalDate: getDateOffset(-60),
-                    nextCalDate: getDateOffset(305),
-                    calCycleDays: 365,
-                    currentHolderId: null,
-                    currentDueDate: null,
-                    report: {
-                        certNo: 'CAL-2026-03018',
-                        labName: '三豐精密校正中心',
-                        fileName: 'EQ-MIC-005_校正報告書.pdf',
-                        uploadedBy: '張建宏',
-                        uploadedAt: getDateOffset(-58),
-                        fileUrl: null,
-                        fileSize: '284 KB',
-                        isSample: true
-                    }
-                },
-                {
-                    id: 'EQ-RF-006',
-                    location: 'A-02-05',
-                    name: '手持式頻譜分析儀 (9kHz-6GHz)',
-                    brand: 'Rohde & Schwarz',
-                    model: 'FSH8',
-                    serialNo: 'RS66019283',
-                    category: '射頻與通訊',
-                    status: 'AVAILABLE',
-                    lastCalDate: getDateOffset(-346),
-                    nextCalDate: getDateOffset(19),
-                    calCycleDays: 365,
-                    currentHolderId: null,
-                    currentDueDate: null,
-                    report: {
-                        certNo: 'TAF-2025-09931',
-                        labName: '全國認證基金會 TAF 射頻校驗室',
-                        fileName: 'EQ-RF-006_校正報告書.pdf',
-                        uploadedBy: '張建宏',
-                        uploadedAt: getDateOffset(-345),
-                        fileUrl: null,
-                        fileSize: '615 KB',
-                        isSample: true
-                    }
-                }
-            ],
+            // 儀器倉儲目錄 (連線雲端後將自動以 Google Sheets 資料為主)
+            instruments: [],
 
             // 借出與歸還申請單紀錄
-            requests: [
-                {
-                    id: 'REQ-2026-1001',
-                    type: 'BORROW',
-                    instrumentId: 'EQ-DMM-002',
-                    userId: 'U_USER_01',
-                    projectCode: 'PRJ-RD-2026A',
-                    purpose: '新世代電源模組溫升與耐壓測試',
-                    expectedReturnDate: getDateOffset(3),
-                    status: 'APPROVED',
-                    createdAt: `${getDateOffset(-4)} 09:30`,
-                    reviewedBy: '林佳穎',
-                    reviewedAt: `${getDateOffset(-4)} 10:15`,
-                    reviewNote: '已確認外觀與探棒齊全，准予出庫'
-                },
-                {
-                    id: 'REQ-2026-1002',
-                    type: 'BORROW',
-                    instrumentId: 'EQ-ENV-003',
-                    userId: 'U_USER_02',
-                    projectCode: 'PRJ-QC-882',
-                    purpose: '產線配電盤紅外線熱點例行巡檢',
-                    expectedReturnDate: getDateOffset(5),
-                    status: 'PENDING',
-                    createdAt: `${getDateOffset(0)} 08:45`,
-                    reviewedBy: null,
-                    reviewedAt: null,
-                    reviewNote: ''
-                }
-            ],
+            requests: [],
 
             // 總管理者考核任用稽核日誌
-            auditLogs: [
-                {
-                    id: 'LOG-001',
-                    time: `${getDateOffset(-140)} 14:00`,
-                    actor: '陳志豪',
-                    action: '考核任用「林佳穎」為【儀器管理者】',
-                    note: '通過儀器倉儲作業與 WMS 考核'
-                },
-                {
-                    id: 'LOG-002',
-                    time: `${getDateOffset(-120)} 11:20`,
-                    actor: '陳志豪',
-                    action: '考核任用「張建宏」為【校正報告書管理員】',
-                    note: '具 ISO/IEC 17025 內校與報告審核資格'
-                }
-            ],
+            auditLogs: [],
 
             // LINE Bot 推播訊息紀錄
             lineMessages: []
@@ -733,21 +484,69 @@
 
         /**
          * ====================================================================
-         * 基礎查詢與權限檢核工具
+         * 基礎查詢、校正效期計算與權限檢核工具
          * ====================================================================
          */
         function getUserById(id) {
-            return state.users.find(u => String(u.id) === String(id));
+            return state.users.find(u => u && String(u.id) === String(id));
         }
 
         function getInstrumentById(id) {
-            return state.instruments.find(i => String(i.id) === String(id));
+            return state.instruments.find(i => i && String(i.id) === String(id));
         }
 
         function hasPermission(perm) {
             if (!state.currentUser) return false;
             const roleDef = ROLES[state.currentUser.role] || ROLES.GENERAL_USER;
             return roleDef.permissions.includes(perm);
+        }
+
+        function getCalibrationStatus(inst) {
+            const nextStr = normalizeDateStr(inst && inst.nextCalDate);
+            if (!nextStr) {
+                return { level: 'UNKNOWN', daysLeft: 9999, label: '未設定到期日', badgeClass: 'bg-slate-100 text-slate-600 border-slate-200' };
+            }
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const target = new Date(nextStr + 'T00:00:00');
+            if (isNaN(target.getTime())) {
+                return { level: 'UNKNOWN', daysLeft: 9999, label: '日期格式異常', badgeClass: 'bg-slate-100 text-slate-600 border-slate-200' };
+            }
+            const daysLeft = Math.ceil((target - today) / (1000 * 60 * 60 * 24));
+            const maxD = Number(state.settings.warnMaxDays) || 20;
+            const minD = Number(state.settings.warnMinDays) || 14;
+
+            if (daysLeft < 0) {
+                return { level: 'OVERDUE', daysLeft, label: `已逾期 ${Math.abs(daysLeft)} 天`, badgeClass: 'bg-rose-50 text-rose-700 border-rose-200 font-bold' };
+            }
+            if (daysLeft <= minD) {
+                return { level: 'URGENT', daysLeft, label: `剩 ${daysLeft} 天 (緊急送校)`, badgeClass: 'bg-orange-50 text-orange-700 border-orange-200 font-bold' };
+            }
+            if (daysLeft <= maxD) {
+                return { level: 'WARNING', daysLeft, label: `剩 ${daysLeft} 天 (${minD}-${maxD}天預警)`, badgeClass: 'bg-amber-50 text-amber-700 border-amber-200 font-semibold' };
+            }
+            return { level: 'OK', daysLeft, label: `正常 (剩 ${daysLeft} 天)`, badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
+        }
+
+        function getAlertInstruments() {
+            const maxD = Number(state.settings.warnMaxDays) || 20;
+            return state.instruments
+                .map(inst => ({ inst, cal: getCalibrationStatus(inst) }))
+                .filter(item => item.cal.daysLeft <= maxD)
+                .sort((a, b) => a.cal.daysLeft - b.cal.daysLeft);
+        }
+
+        function toggleMobileDrawer(open) {
+            const drawer = document.getElementById('mobile-drawer');
+            const overlay = document.getElementById('mobile-drawer-overlay');
+            if (!drawer || !overlay) return;
+            if (open) {
+                drawer.classList.remove('-translate-x-full');
+                overlay.classList.remove('hidden');
+            } else {
+                drawer.classList.add('-translate-x-full');
+                overlay.classList.add('hidden');
+            }
         }
 
         /**
@@ -820,13 +619,9 @@
             const icon = document.getElementById('cloud-sync-icon');
             const loginBanner = document.getElementById('login-mode-banner');
             const loginText = document.getElementById('login-mode-text');
-            const realLiffBox = document.getElementById('real-liff-login-box');
-            const demoLoginBox = document.getElementById('demo-login-box');
             const webhookStatus = document.getElementById('line-webhook-status-label');
-            const loginListLabel = document.getElementById('login-list-label');
 
             const cloud = isCloudMode();
-            const hasLiff = !!(state.settings.liffId && state.settings.liffId.trim());
 
             if (dot && label) {
                 if (state.cloudSyncing) {
@@ -839,7 +634,7 @@
                     if (icon) icon.classList.remove('animate-spin');
                 } else {
                     dot.className = 'w-2 h-2 rounded-full bg-slate-400';
-                    label.textContent = '本機展示模式';
+                    label.textContent = '尚未連線雲端';
                     if (icon) icon.classList.remove('animate-spin');
                 }
             }
@@ -849,27 +644,15 @@
                     loginBanner.className = 'bg-sky-50 border border-sky-200 rounded-2xl p-3.5 text-xs text-sky-900 flex items-start justify-between gap-2.5';
                     loginText.innerHTML = `<span class="font-semibold text-sky-700">☁️ 企業雲端即時同步已啟用：</span>已連結公司 Google Sheets 資料庫與 Drive 報告書空間。`;
                 } else {
-                    loginBanner.className = 'bg-emerald-50 border border-emerald-200/70 rounded-2xl p-3.5 text-xs text-emerald-800 flex items-start justify-between gap-2.5';
-                    loginText.innerHTML = `<span class="font-semibold">本機展示模式：</span>尚未連結公司雲端資料庫，您可先體驗四層權限，或點擊「設定連線」啟用公司多人同步。`;
-                }
-            }
-
-            if (realLiffBox && demoLoginBox && loginListLabel) {
-                if (hasLiff) {
-                    realLiffBox.classList.remove('hidden');
-                    loginListLabel.textContent = '或選擇現有帳號快速登入 (管理測試用)';
-                } else {
-                    realLiffBox.classList.add('hidden');
-                    loginListLabel.textContent = cloud
-                        ? '選擇公司雲端名單帳號登入'
-                        : '選擇 LINE 帳號登入 (四層權限體驗)';
+                    loginBanner.className = 'bg-amber-50 border border-amber-200 rounded-2xl p-3.5 text-xs text-amber-900 flex items-start justify-between gap-2.5';
+                    loginText.innerHTML = `<span class="font-semibold">尚未連結雲端：</span>請點擊右側「設定連線」填入公司 Google Apps Script 網址。`;
                 }
             }
 
             if (webhookStatus) {
                 webhookStatus.textContent = cloud
                     ? '已連結企業雲端 GAS (同步發送真實 LINE Bot 推播)'
-                    : (state.settings.webhookUrl ? '已綁定外部 Webhook (同步發送真實推播)' : '模擬推播模式 (即時記錄所有通知)');
+                    : '未連結企業雲端 (僅顯示本機紀錄)';
             }
         }
 
@@ -894,7 +677,7 @@
                 try {
                     data = JSON.parse(text);
                 } catch (parseErr) {
-                    throw new Error('後端回應非有效 JSON，請確認 GAS 部署版本已設為「所有人皆可存取」且網址結尾為 /exec。');
+                    throw new Error('後端回應非有效 JSON，請確認 GAS 部署「誰可以存取」已設為「所有人」且網址結尾為 /exec。');
                 }
                 if (data.error) throw new Error(data.error);
                 if (data.ok === false) {
@@ -918,10 +701,10 @@
                 const data = await cloudApiCall('syncAll', {});
                 if (!data || !data.ok) return false;
 
-                if (Array.isArray(data.users) && data.users.length > 0) {
+                if (Array.isArray(data.users)) {
                     state.users = data.users.filter(Boolean);
                 }
-                if (Array.isArray(data.instruments) && data.instruments.length > 0) {
+                if (Array.isArray(data.instruments)) {
                     state.instruments = data.instruments.filter(Boolean).map(inst => ({
                         ...inst,
                         lastCalDate: normalizeDateStr(inst.lastCalDate),
@@ -944,18 +727,16 @@
 
                 if (state.currentUser) {
                     const refreshedMe = getUserById(state.currentUser.id) || state.users.find(u => u.lineId === state.currentUser.lineId);
-                    if (refreshedMe) {
-                        state.currentUser = refreshedMe;
-                        syncUserHeaderAndSwitches();
+                    if (!refreshedMe || refreshedMe.active === false || refreshedMe.approvalStatus === 'PENDING') {
+                        showToast('您的帳號權限已異動或已被移除，系統將自動登出。', 'warning');
+                        logout();
+                        return false;
                     }
+                    state.currentUser = refreshedMe;
+                    syncUserHeaderAndSwitches();
                     renderNavigation();
                     renderCurrentView();
                     renderLineMessages();
-                } else {
-                    if (state.users.length > 0 && !getUserById(state.selectedLoginUserId)) {
-                        state.selectedLoginUserId = state.users[0].id;
-                    }
-                    renderLoginRoleList();
                 }
 
                 if (!silent) showToast('已與公司雲端資料庫同步完成！', 'success');
@@ -989,7 +770,83 @@
         }
 
         /**
-         * 初始化真實 LINE LIFF SDK (僅在合法 HTTPS 正式網域環境執行，避免在預覽框觸發沙盒錯誤)
+         * ====================================================================
+         * LINE Bot 推播引擎 (即時寫入雲端並觸發真實 LINE Messaging API)
+         * ====================================================================
+         */
+        async function sendLineBotNotification(payload) {
+            const msg = {
+                id: 'MSG-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
+                time: formatNowTime(),
+                category: payload.category || 'GENERAL',
+                title: payload.title || '系統通知',
+                recipients: payload.recipients || '管理員',
+                badgeColor: payload.badgeColor || 'bg-line',
+                lines: Array.isArray(payload.lines) ? payload.lines : [],
+                footerNote: payload.footerNote || '',
+                webhookSent: false,
+                webhookError: ''
+            };
+
+            state.lineMessages.push(msg);
+            if (state.lineMessages.length > 60) {
+                state.lineMessages = state.lineMessages.slice(-60);
+            }
+
+            const drawer = document.getElementById('line-drawer');
+            if (drawer && drawer.classList.contains('translate-x-full')) {
+                state.unreadLineCount += 1;
+                updateLineBadge();
+            }
+            renderLineMessages();
+
+            if (isCloudMode()) {
+                try {
+                    const res = await cloudApiCall('pushLineMessage', msg);
+                    if (res && res.ok) {
+                        msg.webhookSent = true;
+                        msg.webhookError = '';
+                    } else {
+                        msg.webhookSent = false;
+                        msg.webhookError = (res && res.error) ? res.error : '推播未成功';
+                    }
+                } catch (err) {
+                    msg.webhookSent = false;
+                    msg.webhookError = err.message || '連線失敗';
+                    showToast(`LINE 推播失敗：${msg.webhookError}`, 'error');
+                }
+                renderLineMessages();
+            }
+        }
+
+        function runCalibrationAlertCheck(openDrawer = false) {
+            const alerts = getAlertInstruments();
+            if (alerts.length === 0) {
+                showToast(`目前所有儀器校正效期皆正常（大於 ${state.settings.warnMaxDays} 天）。`, 'success');
+                return;
+            }
+            sendLineBotNotification({
+                category: 'CALIBRATION_ALERT',
+                title: `⚠️ 儀器校正到期預警警示 (提前 ${state.settings.warnMinDays}-${state.settings.warnMaxDays} 天)`,
+                recipients: '校正報告書管理員、儀器管理者',
+                badgeColor: 'bg-amber-600',
+                lines: [
+                    { label: '需關注總數', value: `${alerts.length} 台儀器` },
+                    ...alerts.map(({ inst, cal }) => ({
+                        label: `${inst.id} [${inst.location}]`,
+                        value: `${inst.name} (${cal.label})`
+                    }))
+                ],
+                footerNote: '請校正報告書管理員盡速安排送校或更新報告書'
+            });
+            if (openDrawer) toggleLineDrawer(true);
+            showToast(`已掃描並觸發 ${alerts.length} 台到期儀器之 LINE 推播通知。`, 'warning');
+        }
+
+        /**
+         * ====================================================================
+         * 初始化真實 LINE LIFF SDK (僅在合法 HTTPS 正式網域環境執行)
+         * ====================================================================
          */
         async function initLiffIfConfigured() {
             const liffId = (state.settings.liffId || '').trim();
@@ -1008,11 +865,11 @@
         async function performRealLiffLogin() {
             const liffId = (state.settings.liffId || '').trim();
             if (!liffId) {
-                showToast('尚未設定 LINE LIFF ID，請先至設定頁填入。', 'warning');
+                showToast('尚未設定 LINE LIFF ID，請先點擊「設定連線」填入。', 'warning');
                 return;
             }
             if (!isValidHttpsContext()) {
-                showToast('LINE 正式登入僅支援於 GitHub Pages (HTTPS) 或手機 LINE 中執行，目前預覽畫面請先點選下方帳號體驗。', 'warning');
+                showToast('LINE 正式登入僅支援於 GitHub Pages (HTTPS) 或手機 LINE 中執行。', 'warning');
                 return;
             }
             if (typeof liff === 'undefined') {
@@ -1041,228 +898,71 @@
                 lineId: profile.userId,
                 name: profile.displayName || 'LINE 使用者',
                 pictureUrl: profile.pictureUrl || '',
-                dept: 'LINE 註冊成員'
+                dept: '待核定部門'
             };
 
+            let resolvedUser = null;
             if (isCloudMode()) {
                 try {
                     const res = await cloudApiCall('loginOrRegisterLineUser', lineUser);
                     if (res && res.user) {
                         await syncFromCloud(true);
-                        state.currentUser = getUserById(res.user.id) || res.user;
-                        enterMainApp();
-                        return;
+                        resolvedUser = getUserById(res.user.id) || res.user;
                     }
                 } catch (err) {
-                    console.warn('雲端註冊 LINE 使用者失敗，改以本機工作階段登入:', err);
+                    showToast(`雲端帳號驗證失敗：${err.message}`, 'error');
+                    return;
                 }
+            } else {
+                showToast('請先設定公司 Google Apps Script 雲端網址後再登入。', 'warning');
+                return;
             }
 
-            let existing = state.users.find(u => u.lineId === lineUser.lineId);
-            if (!existing) {
-                existing = {
-                    id: 'U_LINE_' + Date.now().toString().slice(-5),
-                    lineId: lineUser.lineId,
-                    name: lineUser.name,
-                    dept: lineUser.dept,
-                    role: 'SUPER_ADMIN',
-                    avatarText: safeInitial(lineUser.name),
-                    avatarBg: 'bg-line',
-                    pictureUrl: lineUser.pictureUrl,
-                    active: true,
-                    joinedAt: getDateOffset(0)
-                };
-                state.users.push(existing);
+            if (!resolvedUser) return;
+
+            // 檢查是否等待總管理者審核加入
+            if (resolvedUser.approvalStatus === 'PENDING' || resolvedUser.active === false) {
+                state.pendingUser = resolvedUser;
+                showPendingApprovalScreen(resolvedUser);
+                return;
             }
-            state.currentUser = existing;
+
+            state.pendingUser = null;
+            state.currentUser = resolvedUser;
             enterMainApp();
         }
 
-        /**
-         * ====================================================================
-         * 校正期限狀態計算 (核心邏輯：提前 14-20 天警示)
-         * ====================================================================
-         */
-        function getCalibrationStatus(inst) {
-            const cleanDate = inst ? normalizeDateStr(inst.nextCalDate) : '';
-            if (!cleanDate) {
-                return { level: 'NONE', daysLeft: 999, label: '未設定效期', badgeClass: 'bg-slate-100 text-slate-600 border-slate-200' };
+        function showPendingApprovalScreen(user) {
+            const loginBox = document.getElementById('real-liff-login-box');
+            const pendingBox = document.getElementById('pending-approval-box');
+            const infoEl = document.getElementById('pending-user-info');
+            if (loginBox) loginBox.classList.add('hidden');
+            if (pendingBox) pendingBox.classList.remove('hidden');
+            if (infoEl) {
+                infoEl.innerHTML = `您好 <strong>${escapeHtml(user.name)}</strong>，您的加入申請已送出並通知總管理者。<br>核准後請點擊下方按鈕即可直接進入系統。`;
             }
-            const today = new Date();
-            today.setHours(0, 0, 0, 0);
-            const target = new Date(cleanDate + 'T00:00:00');
-            if (isNaN(target.getTime())) {
-                return { level: 'NONE', daysLeft: 999, label: '日期格式異常', badgeClass: 'bg-slate-100 text-slate-600 border-slate-200' };
-            }
-            const daysLeft = Math.ceil((target - today) / (1000 * 60 * 60 * 24));
-            const maxD = Number(state.settings.warnMaxDays) || 20;
-            const minD = Number(state.settings.warnMinDays) || 14;
-
-            if (daysLeft < 0) {
-                return {
-                    level: 'EXPIRED',
-                    daysLeft,
-                    label: `已逾期 ${Math.abs(daysLeft)} 天`,
-                    badgeClass: 'bg-rose-100 text-rose-800 border-rose-300 font-bold'
-                };
-            }
-            if (daysLeft <= minD) {
-                return {
-                    level: 'URGENT',
-                    daysLeft,
-                    label: `剩 ${daysLeft} 天 (緊急送校)`,
-                    badgeClass: 'bg-rose-50 text-rose-700 border-rose-200 font-semibold'
-                };
-            }
-            if (daysLeft <= maxD) {
-                return {
-                    level: 'WARNING',
-                    daysLeft,
-                    label: `剩 ${daysLeft} 天 (14-20天預警)`,
-                    badgeClass: 'bg-amber-50 text-amber-700 border-amber-300 font-semibold'
-                };
-            }
-            return {
-                level: 'OK',
-                daysLeft,
-                label: `效期正常 (剩 ${daysLeft} 天)`,
-                badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200'
-            };
+            safeCreateIcons();
         }
 
-        function getAlertInstruments() {
-            return state.instruments
-                .map(inst => ({ inst, cal: getCalibrationStatus(inst) }))
-                .filter(item => item.cal.level === 'EXPIRED' || item.cal.level === 'URGENT' || item.cal.level === 'WARNING')
-                .sort((a, b) => a.cal.daysLeft - b.cal.daysLeft);
-        }
-
-        /**
-         * ====================================================================
-         * LINE Bot 推播引擎 (支援本機 Flex Card 模擬 + 真實企業雲端 Webhook 推播)
-         * ====================================================================
-         */
-        async function sendLineBotNotification({ category, title, recipients, badgeColor = 'bg-line', lines = [], footerNote = '' }) {
-            const msgObj = {
-                id: 'LINE-' + Date.now() + '-' + Math.floor(Math.random() * 100),
-                time: formatNowTime(),
-                category,
-                title,
-                recipients,
-                badgeColor,
-                lines,
-                footerNote,
-                webhookSent: false,
-                webhookError: ''
-            };
-
-            const targetPushUrl = isCloudMode() ? state.settings.gasApiUrl.trim() : (state.settings.webhookUrl || '').trim();
-            if (targetPushUrl && targetPushUrl.startsWith('http')) {
-                try {
-                    if (isCloudMode()) {
-                        const res = await cloudApiCall('pushLineMessage', msgObj);
-                        if (res && res.ok !== false) {
-                            msgObj.webhookSent = true;
-                        } else {
-                            throw new Error((res && (res.error || res.lineResponse)) || 'LINE API 未回傳成功');
-                        }
-                    } else {
-                        await fetch(targetPushUrl, {
-                            method: 'POST',
-                            mode: 'no-cors',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({
-                                event: category,
-                                title,
-                                recipients,
-                                details: lines,
-                                timestamp: formatNowDateTime()
-                            })
-                        });
-                        msgObj.webhookSent = true;
-                    }
-                } catch (err) {
-                    const errMsg = err && err.message ? err.message : '網路連線異常';
-                    msgObj.webhookError = errMsg;
-                    console.warn('LINE 推播失敗:', err);
-                    showToast(`LINE 真實推播失敗：${errMsg}`, 'error');
-                }
-            }
-
-            state.lineMessages.push(msgObj);
-            state.unreadLineCount++;
-            updateLineBadge();
-            renderLineMessages();
-        }
-
-        function seedInitialLineMessages() {
-            const alertList = getAlertInstruments();
-            if (alertList.length > 0) {
-                state.lineMessages.push({
-                    id: 'INIT-CAL-01',
-                    time: '08:30',
-                    category: 'CALIBRATION_ALERT',
-                    title: `⚠️ 校正報告即將到期警示 (提前 ${state.settings.warnMinDays}-${state.settings.warnMaxDays} 天)`,
-                    recipients: '校正報告書管理員 (張建宏)、儀器管理者 (林佳穎)',
-                    badgeColor: 'bg-amber-600',
-                    lines: [
-                        { label: '警示儀器數', value: `共 ${alertList.length} 台需要安排校驗` },
-                        ...alertList.map(a => ({
-                            label: `${a.inst.id} (${a.inst.location})`,
-                            value: `${a.inst.name}｜${a.cal.label}`
-                        }))
-                    ],
-                    footerNote: '每日自動排程巡檢推播',
-                    webhookSent: false
-                });
-            }
-
-            state.lineMessages.push({
-                id: 'INIT-REQ-02',
-                time: '08:45',
-                category: 'BORROW_REQUEST',
-                title: '📦 新儀器借出申請待審核',
-                recipients: '儀器管理者 (林佳穎)、校正報告書管理員 (張建宏)',
-                badgeColor: 'bg-sky-600',
-                lines: [
-                    { label: '申請單號', value: 'REQ-2026-1002' },
-                    { label: '申請人', value: '黃冠宇 (製程品管部)' },
-                    { label: '儀器名稱', value: 'EQ-ENV-003 紅外線熱像儀' },
-                    { label: '儲位編號', value: 'B-02-01' },
-                    { label: '預計歸還', value: getDateOffset(5) }
-                ],
-                footerNote: '請至系統「借出入審核」辦理核准作業',
-                webhookSent: false
-            });
-
-            state.unreadLineCount = state.lineMessages.length;
-            updateLineBadge();
-            renderLineMessages();
-        }
-
-        function runCalibrationAlertCheck(showFeedback = false) {
-            const alerts = getAlertInstruments();
-            if (alerts.length === 0) {
-                if (showFeedback) showToast('目前所有儀器校正效期皆正常，無需發送警示。', 'success');
+        async function checkPendingApprovalStatus() {
+            if (!state.pendingUser) return;
+            const ok = await syncFromCloud(true);
+            if (!ok) {
+                showToast('無法連線至雲端檢查狀態，請稍後再試。', 'error');
                 return;
             }
-            sendLineBotNotification({
-                category: 'CALIBRATION_ALERT',
-                title: `⚠️ 儀器校正到期掃描警示 (提前 ${state.settings.warnMinDays}-${state.settings.warnMaxDays} 天)`,
-                recipients: '校正報告書管理員、儀器管理者',
-                badgeColor: 'bg-amber-600',
-                lines: [
-                    { label: '需關注總數', value: `${alerts.length} 台儀器` },
-                    ...alerts.map(a => ({
-                        label: `${a.inst.id} [${a.inst.location}]`,
-                        value: `${a.inst.name} (${a.cal.label})`
-                    }))
-                ],
-                footerNote: '請校正報告書管理員盡速安排送校或更新報告書'
-            });
-            if (showFeedback) {
-                showToast(`已透過 LINE Bot 推播 ${alerts.length} 筆校正到期警示給管理員！`, 'warning');
-                toggleLineDrawer(true);
+            const updated = state.users.find(u => u && (u.lineId === state.pendingUser.lineId || String(u.id) === String(state.pendingUser.id)));
+            if (!updated) {
+                showToast('您的加入申請未通過或已被移除，請聯繫總管理者。', 'error');
+                logout();
+                return;
+            }
+            if (updated.approvalStatus !== 'PENDING' && updated.active !== false) {
+                state.pendingUser = null;
+                state.currentUser = updated;
+                enterMainApp();
+            } else {
+                showToast('目前仍在等待總管理者審核中。', 'info');
             }
         }
 
@@ -1332,7 +1032,7 @@
                                         ? '<span class="text-line font-semibold shrink-0">✓ 已送出真實推播</span>'
                                         : (msg.webhookError
                                             ? `<span class="text-rose-600 font-semibold text-right">✕ 失敗：${escapeHtml(msg.webhookError)}</span>`
-                                            : '<span class="text-slate-400 shrink-0">模擬卡片</span>')}
+                                            : '<span class="text-slate-400 shrink-0">雲端紀錄</span>')}
                                 </div>
                             ` : ''}
                         </div>
@@ -1382,7 +1082,6 @@
                 return;
             }
 
-            // 1. 如果是管理者實際上傳的檔案 (雲端 Google Drive 連結或本機 Blob URL)，直接下載原檔
             if (inst.report.fileUrl) {
                 const isExternalDrive = String(inst.report.fileUrl).startsWith('http');
                 const a = document.createElement('a');
@@ -1400,7 +1099,6 @@
                 return;
             }
 
-            // 2. 如果是內建範例報告，利用 Canvas 繪製高解析繁體中文正式報告並轉成真實 PDF 下載
             try {
                 const canvas = document.createElement('canvas');
                 canvas.width = 1240;
@@ -1410,7 +1108,6 @@
                 ctx.fillStyle = '#ffffff';
                 ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-                // 外框線
                 ctx.strokeStyle = '#0f172a';
                 ctx.lineWidth = 4;
                 ctx.strokeRect(60, 60, 1120, 1634);
@@ -1418,7 +1115,6 @@
                 ctx.lineWidth = 1.5;
                 ctx.strokeRect(72, 72, 1096, 1610);
 
-                // 頂部色帶
                 ctx.fillStyle = '#0f172a';
                 ctx.fillRect(72, 72, 1096, 170);
 
@@ -1430,14 +1126,12 @@
                 ctx.font = 'bold 46px "Noto Sans TC", sans-serif';
                 ctx.fillText('儀器設備標準校正報告書', 110, 195);
 
-                // 報告書編號與日期
                 ctx.fillStyle = '#334155';
                 ctx.font = '24px "Noto Sans TC", sans-serif';
                 ctx.fillText(`報告書編號：${inst.report.certNo || '-'}`, 110, 300);
                 ctx.fillText(`發證機構：${inst.report.labName || '-'}`, 110, 345);
                 ctx.fillText(`上傳存檔日期：${inst.report.uploadedAt || '-'} (管理員：${inst.report.uploadedBy || '-'})`, 110, 390);
 
-                // 分隔線
                 ctx.strokeStyle = '#e2e8f0';
                 ctx.lineWidth = 2;
                 ctx.beginPath();
@@ -1445,7 +1139,6 @@
                 ctx.lineTo(1130, 425);
                 ctx.stroke();
 
-                // 儀器基本資訊表格
                 const rows = [
                     ['資產編號 (Asset ID)', inst.id],
                     ['倉儲儲位 (Bin Location)', inst.location],
@@ -1474,7 +1167,6 @@
                     y += 64;
                 });
 
-                // 校正判定結論區塊
                 y += 45;
                 ctx.fillStyle = '#ecfdf5';
                 ctx.fillRect(110, y, 1020, 180);
@@ -1490,7 +1182,6 @@
                 ctx.fillText('本儀器經標準件比對校驗，量測誤差均符合原廠規格與 ISO/IEC 17025 規範要求。', 140, y + 105);
                 ctx.fillText(`有效期限至 ${inst.nextCalDate || '-'} 止，到期前 14-20 天系統將自動發送 LINE 通知安排複校。`, 140, y + 145);
 
-                // 合格章戳
                 ctx.save();
                 ctx.translate(930, 1460);
                 ctx.rotate(-0.14);
@@ -1513,10 +1204,9 @@
                 ctx.fillText('InstrumFlow QA', 0, 56);
                 ctx.restore();
 
-                // 頁尾簽署
                 ctx.fillStyle = '#64748b';
                 ctx.font = '20px "Noto Sans TC", sans-serif';
-                ctx.fillText(`報告匯出時間：${formatNowDateTime()}｜InstrumFlow 儀器借出歸還與校正管理系統`, 110, 1630);
+                ctx.fillText(`報告匯出時間：${formatNowDateTime()}｜孟義工程儀器借出歸還與校正管理系統`, 110, 1630);
 
                 if (window.jspdf && window.jspdf.jsPDF) {
                     const { jsPDF } = window.jspdf;
@@ -1543,76 +1233,17 @@
          * 登入畫面與主介面導覽控制
          * ====================================================================
          */
-        function renderLoginRoleList() {
-            const container = document.getElementById('login-role-list');
-            if (!container) return;
-            const displayUsers = isCloudMode()
-                ? state.users.filter(u => u && u.active !== false)
-                : state.users.slice(0, 4);
-
-            container.innerHTML = displayUsers.map(u => {
-                const roleInfo = ROLES[u.role] || ROLES.GENERAL_USER;
-                const isSelected = String(state.selectedLoginUserId) === String(u.id);
-                return `
-                    <button type="button" onclick="selectLoginUser('${escapeHtml(u.id)}')" class="w-full text-left p-3 rounded-2xl border transition flex items-center justify-between gap-3 ${isSelected ? 'border-line bg-line/5 ring-2 ring-line/20' : 'border-slate-200 hover:border-slate-300 bg-white'}">
-                        <div class="flex items-center gap-3 min-w-0">
-                            <div class="w-10 h-10 rounded-full ${escapeHtml(u.avatarBg || 'bg-slate-700')} text-white font-bold text-sm flex items-center justify-center shrink-0 shadow-sm overflow-hidden">
-                                ${u.pictureUrl ? `<img src="${escapeHtml(u.pictureUrl)}" alt="${escapeHtml(u.name)}" class="w-full h-full object-cover" onerror="this.remove()">` : escapeHtml(u.avatarText || safeInitial(u.name))}
-                            </div>
-                            <div class="min-w-0">
-                                <div class="text-sm font-bold text-slate-900 truncate">${escapeHtml(u.name)}</div>
-                                <div class="text-xs text-slate-500 truncate">${escapeHtml(u.dept)} • LINE: ${escapeHtml(u.lineId)}</div>
-                            </div>
-                        </div>
-                        <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold border shrink-0 ${roleInfo.badgeClass}">
-                            ${roleInfo.label}
-                        </span>
-                    </button>
-                `;
-            }).join('');
-        }
-
-        function selectLoginUser(userId) {
-            state.selectedLoginUserId = userId;
-            renderLoginRoleList();
-        }
-
-        function performLineLogin() {
-            const user = getUserById(state.selectedLoginUserId) || state.users[0];
-            if (!user) return;
-            state.currentUser = user;
-            enterMainApp();
-        }
-
         function enterMainApp() {
             const user = state.currentUser;
             if (!user) return;
             document.getElementById('login-screen').classList.add('hidden');
             document.getElementById('app-shell').classList.remove('hidden');
 
-            if (!isCloudMode() && state.lineMessages.length === 0) {
-                seedInitialLineMessages();
-            }
-
             syncUserHeaderAndSwitches();
             updateCloudStatusUI();
             startAutoSyncLoop();
             navigateTo('dashboard');
             showToast(`歡迎回來，${user.name} (${(ROLES[user.role] || ROLES.GENERAL_USER).label})`, 'success');
-        }
-
-        function switchUserById(userId) {
-            const target = getUserById(userId);
-            if (!target) return;
-            state.currentUser = target;
-            syncUserHeaderAndSwitches();
-            const allowedViews = getAllowedNavItems().map(i => i.id);
-            if (!allowedViews.includes(state.currentView)) {
-                state.currentView = 'dashboard';
-            }
-            renderNavigation();
-            renderCurrentView();
-            showToast(`已切換身分為：${target.name}【${(ROLES[target.role] || ROLES.GENERAL_USER).label}】`, 'info');
         }
 
         function logout() {
@@ -1623,9 +1254,13 @@
             }
             if (state.syncTimerId) clearInterval(state.syncTimerId);
             state.currentUser = null;
+            state.pendingUser = null;
             document.getElementById('app-shell').classList.add('hidden');
             document.getElementById('login-screen').classList.remove('hidden');
-            renderLoginRoleList();
+            const loginBox = document.getElementById('real-liff-login-box');
+            const pendingBox = document.getElementById('pending-approval-box');
+            if (loginBox) loginBox.classList.remove('hidden');
+            if (pendingBox) pendingBox.classList.add('hidden');
             showToast('您已登出系統。', 'info');
         }
 
@@ -1653,34 +1288,12 @@
                 roleEl.textContent = roleInfo.label;
                 roleEl.className = 'text-[11px] font-semibold text-slate-500';
             }
-
-            const optionsHtml = state.users.map(item => {
-                const rLabel = (ROLES[item.role] || ROLES.GENERAL_USER).label;
-                return `<option value="${escapeHtml(item.id)}" ${String(item.id) === String(u.id) ? 'selected' : ''}>${escapeHtml(item.name)} (${rLabel})</option>`;
-            }).join('');
-
-            const dSwitch = document.getElementById('quick-user-switch');
-            const mSwitch = document.getElementById('mobile-user-switch');
-            if (dSwitch) dSwitch.innerHTML = optionsHtml;
-            if (mSwitch) mSwitch.innerHTML = optionsHtml;
-        }
-
-        function toggleMobileDrawer(open) {
-            const drawer = document.getElementById('mobile-drawer');
-            const overlay = document.getElementById('mobile-drawer-overlay');
-            if (!drawer || !overlay) return;
-            if (open) {
-                drawer.classList.remove('-translate-x-full');
-                overlay.classList.remove('hidden');
-            } else {
-                drawer.classList.add('-translate-x-full');
-                overlay.classList.add('hidden');
-            }
         }
 
         function getAllowedNavItems() {
             const pendingCount = state.requests.filter(r => r.status === 'PENDING').length;
             const alertCount = getAlertInstruments().length;
+            const pendingUsersCount = state.users.filter(u => u && (u.approvalStatus === 'PENDING' || u.active === false)).length;
             const items = [
                 { id: 'dashboard', label: '總覽儀表板', icon: 'layout-dashboard', badge: 0 },
                 { id: 'inventory', label: '儀器倉儲目錄', icon: 'boxes', badge: 0 },
@@ -1694,7 +1307,7 @@
                 items.push({ id: 'calibration', label: '校正報告與警示', icon: 'file-badge', badge: alertCount, badgeClass: 'bg-amber-500' });
             }
             if (hasPermission('APPOINT_USERS')) {
-                items.push({ id: 'users', label: '人員考核與任用', icon: 'users-round', badge: 0 });
+                items.push({ id: 'users', label: '人員考核與任用', icon: 'users-round', badge: pendingUsersCount, badgeClass: 'bg-rose-500' });
             }
             if (hasPermission('SYSTEM_SETTINGS')) {
                 items.push({ id: 'settings', label: 'LINE 與雲端設定', icon: 'settings', badge: 0 });
@@ -1779,6 +1392,7 @@
             const pendingReqs = state.requests.filter(r => r.status === 'PENDING');
             const alertItems = getAlertInstruments();
             const myBorrowed = state.instruments.filter(i => String(i.currentHolderId) === String(state.currentUser.id));
+            const pendingUsers = state.users.filter(u => u && (u.approvalStatus === 'PENDING' || u.active === false));
 
             return `
                 <!-- 身分權限歡迎卡片 -->
@@ -1792,6 +1406,11 @@
                         <p class="text-xs text-slate-500 mt-1">${roleInfo.desc}</p>
                     </div>
                     <div class="flex flex-wrap gap-2 shrink-0">
+                        ${hasPermission('APPOINT_USERS') && pendingUsers.length > 0 ? `
+                            <button type="button" onclick="navigateTo('users')" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold flex items-center gap-1.5 transition">
+                                <i data-lucide="user-check" class="w-4 h-4"></i> 待審核新成員 (${pendingUsers.length})
+                            </button>
+                        ` : ''}
                         <button type="button" onclick="navigateTo('inventory')" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-1.5 transition">
                             <i data-lucide="search" class="w-4 h-4"></i> 查詢/借用儀器
                         </button>
@@ -1968,8 +1587,9 @@
                 <!-- 儀器卡片清單 -->
                 <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 fade-in">
                     ${filtered.length === 0 ? `
-                        <div class="col-span-full bg-white rounded-3xl p-12 text-center border border-slate-200 text-slate-400 text-sm">
-                            找不到符合條件的儀器資料。
+                        <div class="col-span-full bg-white rounded-3xl p-12 text-center border border-slate-200 text-slate-400 text-sm space-y-2">
+                            <div>目前沒有符合條件的儀器資料。</div>
+                            ${hasPermission('MANAGE_INSTRUMENTS') ? `<div class="text-xs">請點擊右上方「新增儀器入庫」建立公司儀器清單。</div>` : ''}
                         </div>
                     ` : filtered.map(inst => {
                         const st = INST_STATUS[inst.status] || INST_STATUS.AVAILABLE;
@@ -2046,7 +1666,7 @@
 
         /**
          * ====================================================================
-         * 視圖 3：我的借還申請紀錄 (一般使用者與各管理層皆可用)
+         * 視圖 3：我的借還申請紀錄
          * ====================================================================
          */
         function renderMyRequestsView() {
@@ -2055,7 +1675,6 @@
 
             return `
                 <div class="space-y-6 fade-in">
-                    <!-- 目前持有儀器 -->
                     <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
                         <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
                             <h3 class="font-bold text-slate-900 text-sm flex items-center gap-2">
@@ -2081,7 +1700,6 @@
                         </div>
                     </div>
 
-                    <!-- 歷史申請清單 -->
                     <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
                         <div class="px-6 py-4 border-b border-slate-100">
                             <h3 class="font-bold text-slate-900 text-sm">個人申請單歷史紀錄</h3>
@@ -2134,7 +1752,7 @@
 
         /**
          * ====================================================================
-         * 視圖 4：借出入審核作業 (總管理者 / 儀器管理者 / 校正報告書管理員)
+         * 視圖 4：借出入審核作業
          * ====================================================================
          */
         function renderApprovalsView() {
@@ -2143,7 +1761,6 @@
 
             return `
                 <div class="space-y-6 fade-in">
-                    <!-- 待審核清單 -->
                     <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
                         <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
                             <h3 class="font-bold text-slate-900 text-sm flex items-center gap-2">
@@ -2184,7 +1801,6 @@
                         </div>
                     </div>
 
-                    <!-- 已完成審核紀錄 -->
                     <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
                         <div class="px-6 py-4 border-b border-slate-100">
                             <h3 class="font-bold text-slate-900 text-sm">歷史簽核紀錄</h3>
@@ -2201,7 +1817,9 @@
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-slate-100">
-                                    ${history.map(req => {
+                                    ${history.length === 0 ? `
+                                        <tr><td colspan="5" class="px-5 py-8 text-center text-slate-400">尚無歷史簽核紀錄</td></tr>
+                                    ` : history.map(req => {
                                         const inst = getInstrumentById(req.instrumentId);
                                         const applicant = getUserById(req.userId);
                                         return `
@@ -2237,7 +1855,6 @@
 
             return `
                 <div class="space-y-6 fade-in">
-                    <!-- 頂部警示控制條 -->
                     <div class="bg-amber-50 border border-amber-200 rounded-3xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
                         <div class="flex items-start gap-3">
                             <div class="w-10 h-10 rounded-2xl bg-amber-500 text-white flex items-center justify-center shrink-0">
@@ -2255,7 +1872,6 @@
                         ` : ''}
                     </div>
 
-                    <!-- 校正總表 -->
                     <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
                         <div class="overflow-x-auto">
                             <table class="w-full text-left text-xs">
@@ -2269,7 +1885,9 @@
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-slate-100">
-                                    ${sorted.map(({ inst, cal }) => {
+                                    ${sorted.length === 0 ? `
+                                        <tr><td colspan="5" class="px-5 py-8 text-center text-slate-400">尚無儀器校正資料</td></tr>
+                                    ` : sorted.map(({ inst, cal }) => {
                                         const st = INST_STATUS[inst.status] || INST_STATUS.AVAILABLE;
                                         return `
                                             <tr class="hover:bg-slate-50/60">
@@ -2319,27 +1937,77 @@
 
         /**
          * ====================================================================
-         * 視圖 6：總管理者專屬 - 人員考核與四層權限任用管理
+         * 視圖 6：總管理者專屬 - 人員考核、加入審核與刪除管理
          * ====================================================================
          */
         function renderUsersView() {
+            const pendingUsers = state.users.filter(u => u && (u.approvalStatus === 'PENDING' || u.active === false));
+            const approvedUsers = state.users.filter(u => u && u.approvalStatus !== 'PENDING' && u.active !== false);
+
             return `
                 <div class="space-y-6 fade-in">
+                    <!-- 待審核新成員加入申請 -->
+                    <div class="bg-white rounded-3xl border ${pendingUsers.length > 0 ? 'border-amber-300' : 'border-slate-200'} shadow-sm overflow-hidden">
+                        <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between ${pendingUsers.length > 0 ? 'bg-amber-50/70' : ''}">
+                            <div>
+                                <h3 class="font-bold text-slate-900 text-sm flex items-center gap-2">
+                                    <i data-lucide="user-check" class="w-4 h-4 text-amber-600"></i> 新成員加入審核 (${pendingUsers.length})
+                                </h3>
+                                <p class="text-xs text-slate-500 mt-0.5">首次以 LINE 登入的新同仁須經總管理者核准並指定權限後，方可進入系統操作。</p>
+                            </div>
+                        </div>
+                        <div class="divide-y divide-slate-100">
+                            ${pendingUsers.length === 0 ? `
+                                <div class="py-7 text-center text-xs text-slate-400">目前沒有待審核的新成員加入申請</div>
+                            ` : pendingUsers.map(u => `
+                                <div class="p-4 sm:px-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-amber-50/30">
+                                    <div class="flex items-center gap-3.5">
+                                        <div class="w-11 h-11 rounded-full ${escapeHtml(u.avatarBg || 'bg-amber-600')} text-white font-bold text-sm flex items-center justify-center shrink-0 overflow-hidden">
+                                            ${u.pictureUrl ? `<img src="${escapeHtml(u.pictureUrl)}" alt="${escapeHtml(u.name)}" class="w-full h-full object-cover" onerror="this.remove()">` : escapeHtml(u.avatarText || safeInitial(u.name))}
+                                        </div>
+                                        <div>
+                                            <div class="flex items-center gap-2">
+                                                <span class="font-bold text-sm text-slate-900">${escapeHtml(u.name)}</span>
+                                                <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">待審核加入</span>
+                                            </div>
+                                            <div class="text-xs text-slate-500">LINE ID: <span class="font-mono">${escapeHtml(u.lineId)}</span> • 申請日：${escapeHtml(u.joinedAt || '-')}</div>
+                                        </div>
+                                    </div>
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <input id="approve-dept-${escapeHtml(u.id)}" type="text" value="${escapeHtml(u.dept === '待核定部門' ? '' : (u.dept || ''))}" placeholder="輸入部門名稱" class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs w-32 focus:outline-none focus:border-line">
+                                        <select id="approve-role-${escapeHtml(u.id)}" class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-medium focus:outline-none focus:border-line">
+                                            ${Object.values(ROLES).map(r => `<option value="${r.key}" ${r.key === 'GENERAL_USER' ? 'selected' : ''}>${r.label}</option>`).join('')}
+                                        </select>
+                                        <button type="button" onclick="approvePendingUser('${escapeHtml(u.id)}')" class="px-3.5 py-2 rounded-xl bg-line hover:bg-line-dark text-white text-xs font-semibold transition">
+                                            核准加入
+                                        </button>
+                                        <button type="button" onclick="openDeleteUserModal('${escapeHtml(u.id)}', true)" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold transition">
+                                            拒絕並刪除
+                                        </button>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+
+                    <!-- 正式人員名單 -->
                     <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
                         <div class="px-6 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                             <div>
                                 <h3 class="font-bold text-slate-900 text-sm flex items-center gap-2">
-                                    <i data-lucide="shield-check" class="w-4 h-4 text-purple-600"></i> 四層權限人員考核與任用名單
+                                    <i data-lucide="shield-check" class="w-4 h-4 text-purple-600"></i> 正式成員權限與任用名單 (${approvedUsers.length})
                                 </h3>
-                                <p class="text-xs text-slate-500 mt-0.5">總管理者可在此考核並指派誰擔任「儀器管理者」、「校正報告書管理員」或「一般使用者」。</p>
+                                <p class="text-xs text-slate-500 mt-0.5">總管理者可考核調整各管理層級權限，或將離職/異動人員從系統中永久刪除。</p>
                             </div>
                             <button type="button" onclick="openAddUserModal()" class="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold flex items-center gap-1.5 self-start sm:self-auto transition">
-                                <i data-lucide="user-plus" class="w-4 h-4"></i> 新增成員帳號
+                                <i data-lucide="user-plus" class="w-4 h-4"></i> 手動新增成員
                             </button>
                         </div>
 
                         <div class="divide-y divide-slate-100">
-                            ${state.users.map(u => {
+                            ${approvedUsers.length === 0 ? `
+                                <div class="py-8 text-center text-xs text-slate-400">尚無正式成員資料</div>
+                            ` : approvedUsers.map(u => {
                                 const rInfo = ROLES[u.role] || ROLES.GENERAL_USER;
                                 const isSelf = String(u.id) === String(state.currentUser.id);
                                 return `
@@ -2356,11 +2024,14 @@
                                                 <div class="text-xs text-slate-500">${escapeHtml(u.dept)} • LINE ID: <span class="font-mono">${escapeHtml(u.lineId)}</span> • 加入日：${escapeHtml(u.joinedAt || '-')}</div>
                                             </div>
                                         </div>
-                                        <div class="flex items-center gap-3">
+                                        <div class="flex flex-wrap items-center gap-2">
                                             <span class="px-3 py-1 rounded-full text-xs font-semibold border ${rInfo.badgeClass}">${rInfo.label}</span>
                                             ${!isSelf ? `
                                                 <button type="button" onclick="openAppointModal('${escapeHtml(u.id)}')" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
                                                     考核任用調整
+                                                </button>
+                                                <button type="button" onclick="openDeleteUserModal('${escapeHtml(u.id)}', false)" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold transition flex items-center gap-1" title="刪除此人員帳號">
+                                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> 刪除
                                                 </button>
                                             ` : ''}
                                         </div>
@@ -2373,7 +2044,7 @@
                     <!-- 考核任用稽核日誌 -->
                     <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
                         <div class="px-6 py-4 border-b border-slate-100">
-                            <h3 class="font-bold text-slate-900 text-sm">總管理者任用稽核日誌 (Audit Trail)</h3>
+                            <h3 class="font-bold text-slate-900 text-sm">總管理者任用與異動稽核日誌 (Audit Trail)</h3>
                         </div>
                         <div class="p-4 divide-y divide-slate-100">
                             ${state.auditLogs.length === 0 ? `<div class="py-6 text-center text-xs text-slate-400">尚無異動紀錄</div>` : state.auditLogs.map(log => `
@@ -2393,231 +2064,10 @@
 
         /**
          * ====================================================================
-         * 視圖 7：企業雲端部署、LINE Bot 整合與 GitHub Pages 設定
+         * 視圖 7：企業雲端部署、LINE Bot 整合與設定
          * ====================================================================
          */
-        function buildEnterpriseGasCode() {
-            return [
-                '/**',
-                ' * =========================================================================',
-                ' * InstrumFlow 企業內部版 - Google Apps Script (GAS) 完整雲端後端引擎',
-                ' * 功能：Google Sheets 多人即時資料庫 + Google Drive 報告書儲存 + LINE Bot 推播',
-                ' *       + 每日自動掃描 14-20 天校正到期警示排程',
-                ' * =========================================================================',
-                ' */',
-                '',
-                '// ★ 步驟 1：請填入您的 LINE Messaging API 設定 (若暫不使用 LINE 推播可先留空)',
-                'const LINE_CHANNEL_ACCESS_TOKEN = ""; // LINE Developers -> Messaging API -> Channel access token',
-                'const LINE_ADMIN_TARGET_ID = "";      // 管理員群組 ID (C開頭) 或管理員 User ID (U開頭)',
-                'const REPORT_DRIVE_FOLDER_NAME = "InstrumFlow_校正報告書";',
-                '',
-                'function doPost(e) {',
-                '  try {',
-                '    const body = JSON.parse(e.postData.contents || "{}");',
-                '    const action = body.action;',
-                '    const p = body.payload || {};',
-                '    let result = { ok: true };',
-                '',
-                '    if (action === "syncAll") {',
-                '      result = getAllData_();',
-                '    } else if (action === "seedAll") {',
-                '      result = seedAllData_(p);',
-                '    } else if (action === "loginOrRegisterLineUser") {',
-                '      result = loginOrRegisterLineUser_(p);',
-                '    } else if (action === "saveInstrument") {',
-                '      upsertRow_("Instruments", "id", p);',
-                '    } else if (action === "submitRequest") {',
-                '      upsertRow_("Requests", "id", p.request);',
-                '      if (p.instrument) upsertRow_("Instruments", "id", p.instrument);',
-                '    } else if (action === "processReview") {',
-                '      upsertRow_("Requests", "id", p.request);',
-                '      if (p.instrument) upsertRow_("Instruments", "id", p.instrument);',
-                '    } else if (action === "uploadCalibrationReport") {',
-                '      result = handleUploadCalibrationReport_(p);',
-                '    } else if (action === "saveUser") {',
-                '      upsertRow_("Users", "id", p.user);',
-                '      if (p.auditLog) appendRow_("AuditLogs", p.auditLog);',
-                '    } else if (action === "saveSettings") {',
-                '      saveSettings_(p);',
-                '    } else if (action === "pushLineMessage") {',
-                '      appendRow_("LineLogs", p);',
-                '      pushToLineApi_(p);',
-                '    }',
-                '    return jsonOutput_(result);',
-                '  } catch (err) {',
-                '    return jsonOutput_({ ok: false, error: err.toString() });',
-                '  }',
-                '}',
-                '',
-                'function doGet() {',
-                '  return jsonOutput_({ ok: true, service: "InstrumFlow Enterprise Cloud API" });',
-                '}',
-                '',
-                'function jsonOutput_(obj) {',
-                '  return ContentService.createTextOutput(JSON.stringify(obj))',
-                '    .setMimeType(ContentService.MimeType.JSON);',
-                '}',
-                '',
-                'function getOrCreateSheet_(name) {',
-                '  const ss = SpreadsheetApp.getActiveSpreadsheet();',
-                '  let sheet = ss.getSheetByName(name);',
-                '  if (!sheet) {',
-                '    sheet = ss.insertSheet(name);',
-                '    sheet.appendRow(["KEY", "JSON_DATA", "UPDATED_AT"]);',
-                '  }',
-                '  return sheet;',
-                '}',
-                '',
-                'function readAllRows_(sheetName) {',
-                '  const sheet = getOrCreateSheet_(sheetName);',
-                '  const values = sheet.getDataRange().getValues();',
-                '  const list = [];',
-                '  for (let i = 1; i < values.length; i++) {',
-                '    if (values[i][1]) {',
-                '      try { list.push(JSON.parse(values[i][1])); } catch (e) {}',
-                '    }',
-                '  }',
-                '  return list;',
-                '}',
-                '',
-                'function upsertRow_(sheetName, keyField, obj) {',
-                '  const sheet = getOrCreateSheet_(sheetName);',
-                '  const keyVal = String(obj[keyField]);',
-                '  const values = sheet.getDataRange().getValues();',
-                '  const nowStr = new Date().toISOString();',
-                '  const jsonStr = JSON.stringify(obj);',
-                '  for (let i = 1; i < values.length; i++) {',
-                '    if (String(values[i][0]) === keyVal) {',
-                '      sheet.getRange(i + 1, 2, 1, 2).setValues([[jsonStr, nowStr]]);',
-                '      return;',
-                '    }',
-                '  }',
-                '  sheet.appendRow([keyVal, jsonStr, nowStr]);',
-                '}',
-                '',
-                'function appendRow_(sheetName, obj) {',
-                '  const sheet = getOrCreateSheet_(sheetName);',
-                '  sheet.appendRow([obj.id || String(Date.now()), JSON.stringify(obj), new Date().toISOString()]);',
-                '}',
-                '',
-                'function getAllData_() {',
-                '  const settingsRows = readAllRows_("Settings");',
-                '  return {',
-                '    ok: true,',
-                '    users: readAllRows_("Users"),',
-                '    instruments: readAllRows_("Instruments"),',
-                '    requests: readAllRows_("Requests"),',
-                '    auditLogs: readAllRows_("AuditLogs").reverse(),',
-                '    lineMessages: readAllRows_("LineLogs").slice(-60),',
-                '    settings: settingsRows.length ? settingsRows[0] : {}',
-                '  };',
-                '}',
-                '',
-                'function seedAllData_(p) {',
-                '  (p.users || []).forEach(u => upsertRow_("Users", "id", u));',
-                '  (p.instruments || []).forEach(i => upsertRow_("Instruments", "id", i));',
-                '  (p.requests || []).forEach(r => upsertRow_("Requests", "id", r));',
-                '  (p.auditLogs || []).forEach(a => appendRow_("AuditLogs", a));',
-                '  if (p.settings) saveSettings_(p.settings);',
-                '  return { ok: true };',
-                '}',
-                '',
-                'function saveSettings_(settingsObj) {',
-                '  upsertRow_("Settings", "id", Object.assign({ id: "SYSTEM" }, settingsObj));',
-                '}',
-                '',
-                'function loginOrRegisterLineUser_(p) {',
-                '  const users = readAllRows_("Users");',
-                '  let found = users.find(u => u.lineId === p.lineId);',
-                '  if (found) {',
-                '    if (p.pictureUrl) { found.pictureUrl = p.pictureUrl; upsertRow_("Users", "id", found); }',
-                '    return { ok: true, user: found };',
-                '  }',
-                '  const role = users.length === 0 ? "SUPER_ADMIN" : "GENERAL_USER";',
-                '  const newUser = {',
-                '    id: "U_LINE_" + Date.now().toString().slice(-6),',
-                '    lineId: p.lineId,',
-                '    name: p.name || "LINE 使用者",',
-                '    dept: p.dept || "未設定部門",',
-                '    role: role,',
-                '    avatarText: (p.name || "U").charAt(0),',
-                '    avatarBg: role === "SUPER_ADMIN" ? "bg-purple-600" : "bg-emerald-600",',
-                '    pictureUrl: p.pictureUrl || "",',
-                '    active: true,',
-                '    joinedAt: Utilities.formatDate(new Date(), "Asia/Taipei", "yyyy-MM-dd")',
-                '  };',
-                '  upsertRow_("Users", "id", newUser);',
-                '  return { ok: true, user: newUser };',
-                '}',
-                '',
-                'function handleUploadCalibrationReport_(p) {',
-                '  const inst = p.instrument;',
-                '  if (p.fileBase64 && p.fileName) {',
-                '    const folders = DriveApp.getFoldersByName(REPORT_DRIVE_FOLDER_NAME);',
-                '    const folder = folders.hasNext() ? folders.next() : DriveApp.createFolder(REPORT_DRIVE_FOLDER_NAME);',
-                '    const bytes = Utilities.base64Decode(p.fileBase64);',
-                '    const blob = Utilities.newBlob(bytes, p.mimeType || "application/pdf", p.fileName);',
-                '    const file = folder.createFile(blob);',
-                '    file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);',
-                '    inst.report.fileUrl = "https://drive.google.com/uc?export=download&id=" + file.getId();',
-                '    inst.report.isSample = false;',
-                '  }',
-                '  upsertRow_("Instruments", "id", inst);',
-                '  return { ok: true, fileUrl: inst.report ? inst.report.fileUrl : null };',
-                '}',
-                '',
-                'function pushToLineApi_(msg) {',
-                '  if (!LINE_CHANNEL_ACCESS_TOKEN || !LINE_ADMIN_TARGET_ID) return;',
-                '  const detailLines = (msg.lines || []).map(l => "• " + l.label + "：" + l.value).join("\\n");',
-                '  const text = "【" + msg.title + "】\\n通知對象：" + msg.recipients + "\\n------------------\\n" + detailLines + (msg.footerNote ? "\\n------------------\\n" + msg.footerNote : "");',
-                '  UrlFetchApp.fetch("https://api.line.me/v2/bot/message/push", {',
-                '    method: "post",',
-                '    muteHttpExceptions: true,',
-                '    headers: {',
-                '      "Content-Type": "application/json",',
-                '      "Authorization": "Bearer " + LINE_CHANNEL_ACCESS_TOKEN',
-                '    },',
-                '    payload: JSON.stringify({',
-                '      to: LINE_ADMIN_TARGET_ID,',
-                '      messages: [{ type: "text", text: text }]',
-                '    })',
-                '  });',
-                '}',
-                '',
-                'function dailyCalibrationAlertTrigger() {',
-                '  const instruments = readAllRows_("Instruments");',
-                '  const settingsRows = readAllRows_("Settings");',
-                '  const maxDays = (settingsRows[0] && settingsRows[0].warnMaxDays) ? Number(settingsRows[0].warnMaxDays) : 20;',
-                '  const today = new Date(); today.setHours(0, 0, 0, 0);',
-                '  const alerts = [];',
-                '  instruments.forEach(inst => {',
-                '    if (!inst.nextCalDate) return;',
-                '    const target = new Date(inst.nextCalDate + "T00:00:00");',
-                '    const days = Math.ceil((target - today) / (1000 * 60 * 60 * 24));',
-                '    if (days <= maxDays) {',
-                '      alerts.push({ label: inst.id + " (" + inst.location + ")", value: inst.name + "｜" + (days < 0 ? "已逾期" + Math.abs(days) + "天" : "剩" + days + "天到期") });',
-                '    }',
-                '  });',
-                '  if (alerts.length > 0) {',
-                '    const msg = {',
-                '      id: "AUTO-" + Date.now(),',
-                '      time: Utilities.formatDate(new Date(), "Asia/Taipei", "HH:mm"),',
-                '      category: "CALIBRATION_ALERT",',
-                '      title: "⚠️ 每日校正到期自動警示 (提前" + maxDays + "天)",',
-                '      recipients: "校正報告書管理員、儀器管理者",',
-                '      badgeColor: "bg-amber-600",',
-                '      lines: [{ label: "警示總計", value: "共 " + alerts.length + " 台儀器需送校" }].concat(alerts),',
-                '      footerNote: "系統每日定時自動掃描推播"',
-                '    };',
-                '    appendRow_("LineLogs", msg);',
-                '    pushToLineApi_(msg);',
-                '  }',
-                '}'
-            ].join('\n');
-        }
-
         function renderSettingsView() {
-            const gasCode = buildEnterpriseGasCode();
             const cloudConnected = isCloudMode();
             const baseUrl = isValidHttpsContext()
                 ? (window.location.origin + window.location.pathname)
@@ -2628,23 +2078,20 @@
             const companyInviteUrl = shareParams.toString() ? `${baseUrl}?${shareParams.toString()}` : baseUrl;
 
             return `
-                <!-- 企業內部啟用進度卡片 -->
+                <!-- 企業內部運行狀態卡片 -->
                 <div class="bg-gradient-to-r from-slate-900 to-slate-800 rounded-3xl p-6 text-white shadow-md fade-in">
                     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
                         <div>
                             <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${cloudConnected ? 'bg-line text-white' : 'bg-amber-500/20 text-amber-300 border border-amber-400/30'}">
                                 ${cloudConnected ? '☁️ 企業雲端多人同步運行中' : '⚙️ 待完成企業雲端部署設定'}
                             </span>
-                            <h3 class="text-lg font-bold mt-2">公司內部正式啟用精靈 (免伺服器 • 零月費架構)</h3>
-                            <p class="text-xs text-slate-300 mt-1">透過 GitHub Pages + Google Sheets 資料庫 + Google Drive 報告書雲端空間 + LINE Bot，5 分鐘即可讓全公司跨裝置即時共用。</p>
+                            <h3 class="text-lg font-bold mt-2">孟義工程企業內部正式版 (雲端即時同步)</h3>
+                            <p class="text-xs text-slate-300 mt-1">透過 GitHub Pages + Google Sheets 資料庫 + Google Drive 報告書雲端空間 + LINE Bot，全公司跨裝置即時共用。</p>
                         </div>
                         ${cloudConnected ? `
                             <div class="flex flex-wrap gap-2 shrink-0">
                                 <button type="button" onclick="syncFromCloud(false)" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold flex items-center gap-1.5">
                                     <i data-lucide="refresh-cw" class="w-4 h-4"></i> 立即同步雲端
-                                </button>
-                                <button type="button" onclick="seedDemoDataToCloud()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold flex items-center gap-1.5">
-                                    <i data-lucide="database-zap" class="w-4 h-4"></i> 匯入初始資料至雲端
                                 </button>
                             </div>
                         ` : ''}
@@ -2658,20 +2105,19 @@
                             <h3 class="font-bold text-slate-900 flex items-center gap-2">
                                 <i data-lucide="cloud-cog" class="w-5 h-5 text-line"></i> 公司雲端資料庫與 LINE 連線設定
                             </h3>
-                            <p class="text-xs text-slate-500 mt-1">填入下方 Google Apps Script 網址即可將全公司資料升級為即時雲端同步儲存。</p>
+                            <p class="text-xs text-slate-500 mt-1">已內建最新 Google Apps Script 企業後端網址，您也可在此微調校正警示天數。</p>
                         </div>
 
                         <div class="space-y-4">
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1">1. Google Apps Script 企業後端 API 網址 *</label>
                                 <input id="set-gas-api-url" type="url" value="${escapeHtml(state.settings.gasApiUrl)}" placeholder="https://script.google.com/macros/s/AKfycb.../exec" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-line font-mono">
-                                <p class="text-[11px] text-slate-400 mt-1">負責同步儀器庫存、審核進度、上傳校正報告書至 Google Drive 與發送 LINE Bot 推播。</p>
+                                <p class="text-[11px] text-slate-400 mt-1">負責同步儀器庫存、審核進度、成員加入審核與發送 LINE Bot 推播。</p>
                             </div>
 
                             <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">2. LINE Login LIFF ID (啟用公司真實 LINE 登入)</label>
-                                <input id="set-liff-id" type="text" value="${escapeHtml(state.settings.liffId)}" placeholder="例如：2001234567-AbCdEfGh" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-line font-mono">
-                                <p class="text-[11px] text-slate-400 mt-1">至 LINE Developers 建立 LINE Login Channel → 新增 LIFF，Endpoint URL 填入您的 GitHub Pages 網址。</p>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">2. LINE Login LIFF ID (公司真實 LINE 登入)</label>
+                                <input id="set-liff-id" type="text" value="${escapeHtml(state.settings.liffId)}" placeholder="例如：2012946037-SKd4YbNa" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-line font-mono">
                             </div>
 
                             <div class="grid grid-cols-2 gap-3">
@@ -2690,39 +2136,41 @@
                                 <button type="button" onclick="testLineWebhook()" class="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition">發送 LINE 測試推播</button>
                             </div>
                         </div>
-
-                        <!-- 公司同仁免設定啟用連結產生器 -->
-                        <div class="pt-4 border-t border-slate-100 space-y-2.5">
-                            <div class="flex items-center justify-between">
-                                <label class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                                    <i data-lucide="share-2" class="w-4 h-4 text-sky-600"></i> 公司同仁一鍵啟用連結 (自動帶入雲端連線)
-                                </label>
-                                <button type="button" onclick="copyInviteUrl()" class="text-xs font-semibold text-sky-600 hover:underline">複製連結</button>
-                            </div>
-                            <input id="company-invite-url-input" type="text" readonly value="${escapeHtml(companyInviteUrl)}" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-[11px] font-mono text-slate-600">
-                            <p class="text-[11px] text-slate-400">
-                                小技巧：正式上線時，您已將網址與 LIFF ID 寫入 <code class="bg-slate-100 px-1 rounded">index.html</code> 頂端的 <code class="bg-slate-100 px-1 rounded">COMPANY_CONFIG</code>，推送到 GitHub 後同仁打開網址即可自動連線！
-                            </p>
-                        </div>
                     </div>
 
-                    <!-- 右欄：完整企業後端 GAS 腳本與上線 SOP -->
-                    <div class="bg-slate-900 text-slate-200 rounded-3xl p-6 shadow-sm space-y-4 flex flex-col">
-                        <div class="flex items-center justify-between gap-2">
-                            <h3 class="font-bold text-white flex items-center gap-2 text-sm">
-                                <i data-lucide="server" class="w-5 h-5 text-line"></i> Google Apps Script 企業後端完整腳本 (Code.gs)
+                    <!-- 右欄：公司同仁快速分享連結與上線檢核 -->
+                    <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-5">
+                        <div>
+                            <h3 class="font-bold text-slate-900 flex items-center gap-2">
+                                <i data-lucide="share-2" class="w-5 h-5 text-sky-600"></i> 公司同仁登入入口分享
                             </h3>
-                            <button type="button" onclick="copyGasCode()" class="px-3 py-1.5 rounded-lg bg-line hover:bg-line-dark text-xs font-semibold text-white transition flex items-center gap-1.5 shrink-0">
-                                <i data-lucide="copy" class="w-3.5 h-3.5"></i> 複製完整腳本
-                            </button>
+                            <p class="text-xs text-slate-500 mt-1">將以下連結分享給同仁，首次登入者將進入「待審核加入」，由總管理者核准後啟用。</p>
                         </div>
-                        <ol class="text-xs text-slate-300 list-decimal list-inside space-y-1.5 leading-relaxed">
-                            <li>開啟 Google 試算表建立空白檔案（命名如「公司儀器管理資料庫」），點擊上方<strong>「擴充功能 → Apps Script」</strong>。</li>
-                            <li>清空編輯器內容，貼上右側完整 <code class="text-line">Code.gs</code>，填入您的 <strong>LINE Token 與群組 ID</strong>。</li>
-                            <li>點擊右上角<strong>「部署 → 新增部署作業 → 網頁應用程式」</strong>，執行身分選「我」，誰可以存取選<strong>「所有人」</strong>，複製部署網址貼回左側。</li>
-                            <li><strong>(自動到期通知)</strong> 於 Apps Script 左側點擊鬧鐘圖示「觸發條件」，新增觸發函式 <code class="text-amber-300">dailyCalibrationAlertTrigger</code>（每日上午 8-9 點），即可無人值守每日自動發送 14-20 天校正警示！</li>
-                        </ol>
-                        <pre id="gas-code-block" class="bg-slate-950 rounded-2xl p-4 text-[11px] font-mono text-emerald-300 overflow-x-auto max-h-96 leading-relaxed border border-slate-800">${escapeHtml(gasCode)}</pre>
+
+                        <div class="space-y-3">
+                            <div>
+                                <div class="flex items-center justify-between mb-1">
+                                    <label class="text-xs font-semibold text-slate-700">手機 LINE 專用入口 (免輸帳密直接登入)</label>
+                                    <button type="button" onclick="copyTextToClipboard('https://liff.line.me/${escapeHtml(state.settings.liffId)}', '已複製手機 LINE LIFF 連結！')" class="text-xs font-semibold text-line-dark hover:underline">複製 LIFF 連結</button>
+                                </div>
+                                <input type="text" readonly value="https://liff.line.me/${escapeHtml(state.settings.liffId)}" class="w-full px-3 py-2 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs font-mono text-emerald-900">
+                            </div>
+
+                            <div>
+                                <div class="flex items-center justify-between mb-1">
+                                    <label class="text-xs font-semibold text-slate-700">電腦瀏覽器專用入口</label>
+                                    <button type="button" onclick="copyInviteUrl()" class="text-xs font-semibold text-sky-600 hover:underline">複製電腦版連結</button>
+                                </div>
+                                <input id="company-invite-url-input" type="text" readonly value="${escapeHtml(companyInviteUrl)}" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-[11px] font-mono text-slate-600">
+                            </div>
+
+                            <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200/70 text-xs text-slate-600 space-y-1.5 leading-relaxed">
+                                <div class="font-bold text-slate-800">正式版人員管控規則：</div>
+                                <div>1. 已完全移除測試用虛擬人員名單。</div>
+                                <div>2. 新同仁首次以 LINE 登入時，會停留在「審核中」畫面並發送 LINE 通知給總管理者。</div>
+                                <div>3. 總管理者於左側「人員考核與任用」可隨時<strong>核准加入、拒絕申請、調整權限或刪除人員</strong>。</div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             `;
@@ -2754,34 +2202,11 @@
                     showToast(`設定已儲存，但雲端連線測試失敗：${err.message}`, 'error');
                 }
             } else {
-                showToast('系統設定已更新 (目前為本機展示模式)。', 'success');
+                showToast('系統設定已更新。', 'success');
             }
 
             renderNavigation();
             renderCurrentView();
-        }
-
-        async function seedDemoDataToCloud() {
-            if (!isCloudMode()) {
-                showToast('請先填入並儲存 Google Apps Script 網址。', 'warning');
-                return;
-            }
-            try {
-                await cloudApiCall('seedAll', {
-                    users: state.users,
-                    instruments: state.instruments,
-                    requests: state.requests,
-                    auditLogs: state.auditLogs,
-                    settings: {
-                        warnMaxDays: state.settings.warnMaxDays,
-                        warnMinDays: state.settings.warnMinDays
-                    }
-                });
-                showToast('已成功將目前的成員、儀器與審核資料匯入公司 Google 試算表！', 'success');
-                await syncFromCloud(true);
-            } catch (err) {
-                showToast(`匯入雲端失敗：${err.message}`, 'error');
-            }
         }
 
         function testLineWebhook() {
@@ -2793,24 +2218,14 @@
                 lines: [
                     { label: '測試發起人', value: state.currentUser.name },
                     { label: '目前設定警示區間', value: `提前 ${state.settings.warnMinDays} ~ ${state.settings.warnMaxDays} 天` },
-                    { label: '雲端連線狀態', value: isCloudMode() ? '企業雲端 GAS 已啟用' : '本機模擬器模式' }
+                    { label: '雲端連線狀態', value: isCloudMode() ? '企業雲端 GAS 已啟用' : '尚未連線' }
                 ],
-                footerNote: '測試推播成功'
+                footerNote: '測試推播請求已送出'
             });
             toggleLineDrawer(true);
         }
 
         function copyTextToClipboard(text, successMsg = '已複製至剪貼簿！') {
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(text).then(() => {
-                    showToast(successMsg, 'success');
-                }).catch(() => fallbackCopy(text, successMsg));
-            } else {
-                fallbackCopy(text, successMsg);
-            }
-        }
-
-        function fallbackCopy(text, successMsg) {
             const textarea = document.createElement('textarea');
             textarea.value = text;
             textarea.style.position = 'fixed';
@@ -2828,12 +2243,7 @@
 
         function copyInviteUrl() {
             const el = document.getElementById('company-invite-url-input');
-            if (el) copyTextToClipboard(el.value, '已複製公司同仁專屬啟用連結！');
-        }
-
-        function copyGasCode() {
-            const el = document.getElementById('gas-code-block');
-            if (el) copyTextToClipboard(el.innerText, '已複製完整 Google Apps Script 企業後端腳本！');
+            if (el) copyTextToClipboard(el.value, '已複製電腦版登入連結！');
         }
 
         /**
@@ -2880,7 +2290,7 @@
 
         /**
          * ====================================================================
-         * 互動式業務彈窗：雲端快速連線、條碼快查、借出、歸還、審核、校正上傳、儀器CRUD、人員任用
+         * 互動式業務彈窗：雲端快速連線、條碼快查、借出、歸還、審核、校正上傳、儀器CRUD、人員任用與刪除
          * ====================================================================
          */
         function openQuickCloudConnectModal() {
@@ -2890,14 +2300,14 @@
                     <button type="button" onclick="closeModal()" class="p-1.5 rounded-xl hover:bg-slate-100 text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
                 </div>
                 <form onsubmit="submitQuickCloudConnect(event)" class="p-6 space-y-4">
-                    <p class="text-xs text-slate-500">請輸入公司管理員提供的 Google Apps Script 網址與 LINE LIFF ID（若尚未架設，可先關閉此視窗並用「總管理者」登入至設定頁複製架設腳本）。</p>
+                    <p class="text-xs text-slate-500">系統已預填最新公司雲端網址，如需更換部署網址可於下方修改。</p>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">Google Apps Script 企業 API 網址</label>
                         <input id="quick-gas-url" type="url" value="${escapeHtml(state.settings.gasApiUrl)}" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono focus:outline-none focus:border-line">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">LINE LIFF ID (選填)</label>
-                        <input id="quick-liff-id" type="text" value="${escapeHtml(state.settings.liffId)}" placeholder="2001234567-AbCdEfGh" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono focus:outline-none focus:border-line">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">LINE LIFF ID</label>
+                        <input id="quick-liff-id" type="text" value="${escapeHtml(state.settings.liffId)}" placeholder="2012946037-SKd4YbNa" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono focus:outline-none focus:border-line">
                     </div>
                     <div class="flex justify-end gap-2 pt-2">
                         <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold">取消</button>
@@ -2916,8 +2326,6 @@
             if (isCloudMode()) {
                 const ok = await syncFromCloud(false);
                 if (ok) startAutoSyncLoop();
-            } else {
-                showToast('已切換回本機展示模式。', 'info');
             }
             if (state.settings.liffId) {
                 initLiffIfConfigured();
@@ -2940,12 +2348,14 @@
                         <input id="barcode-input" type="text" required placeholder="例如：EQ-OSC-001 或 A-01-01" class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono focus:outline-none focus:border-line">
                         <button type="submit" class="px-5 py-2.5 rounded-xl bg-line hover:bg-line-dark text-white text-sm font-semibold">查詢</button>
                     </form>
-                    <div class="flex flex-wrap gap-1.5">
-                        <span class="text-[11px] text-slate-400 w-full">點擊範例標籤模擬掃描：</span>
-                        ${state.instruments.slice(0, 4).map(i => `
-                            <button type="button" onclick="document.getElementById('barcode-input').value='${escapeHtml(i.id)}'; submitBarcodeLookup(event);" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-mono text-xs">${escapeHtml(i.id)}</button>
-                        `).join('')}
-                    </div>
+                    ${state.instruments.length > 0 ? `
+                        <div class="flex flex-wrap gap-1.5">
+                            <span class="text-[11px] text-slate-400 w-full">快速點選現有儀器編號：</span>
+                            ${state.instruments.slice(0, 4).map(i => `
+                                <button type="button" onclick="document.getElementById('barcode-input').value='${escapeHtml(i.id)}'; submitBarcodeLookup(event);" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-mono text-xs">${escapeHtml(i.id)}</button>
+                            `).join('')}
+                        </div>
+                    ` : ''}
                 </div>
             `);
         }
@@ -3242,7 +2652,7 @@
             showToast(`已完成單據 ${req.id} 審核作業。`, 'success');
         }
 
-        /* --- 上傳校正報告書 (校正報告書管理員 / 總管理者) --- */
+        /* --- 上傳校正報告書 --- */
         function openUploadReportModal(instId) {
             const inst = getInstrumentById(instId);
             if (!inst) return;
@@ -3280,7 +2690,7 @@
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">選擇校正報告書檔案 (PDF / PNG / JPG)</label>
                         <input id="cal-file-input" type="file" accept=".pdf,image/*" class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-line/10 file:text-line-dark hover:file:bg-line/20 border border-slate-200 rounded-xl p-1.5">
-                        <p class="text-[11px] text-slate-400 mt-1">${isCloudMode() ? '企業雲端模式：檔案將自動上傳至公司 Google Drive 並提供全員下載。' : '未選擇檔案將自動產生含繁體中文與合格章之 PDF 範本供使用者下載。'}</p>
+                        <p class="text-[11px] text-slate-400 mt-1">企業雲端模式：檔案將自動上傳至公司 Google Drive 並提供全員下載。</p>
                     </div>
                     <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
                         <input id="cal-restore-avail" type="checkbox" checked class="rounded text-line focus:ring-line">
@@ -3432,11 +2842,11 @@
                     <div class="grid grid-cols-2 gap-3">
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1">資產編號 *</label>
-                            <input id="f-inst-id" type="text" required ${inst ? 'readonly' : ''} value="${escapeHtml(inst ? inst.id : `EQ-NEW-${String(Date.now()).slice(-3)}`)}" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-mono ${inst ? 'bg-slate-100 text-slate-500' : ''}">
+                            <input id="f-inst-id" type="text" required ${inst ? 'readonly' : ''} value="${escapeHtml(inst ? inst.id : `EQ-${String(Date.now()).slice(-4)}`)}" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-mono ${inst ? 'bg-slate-100 text-slate-500' : ''}">
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1">倉儲儲位 *</label>
-                            <input id="f-inst-loc" type="text" required value="${escapeHtml(inst ? inst.location : 'A-03-01')}" placeholder="如 A-03-01" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-mono">
+                            <input id="f-inst-loc" type="text" required value="${escapeHtml(inst ? inst.location : 'A-01-01')}" placeholder="如 A-01-01" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-mono">
                         </div>
                     </div>
                     <div>
@@ -3608,7 +3018,7 @@
             showToast(`已考核任用 ${target.name} 為【${ROLES[newRoleKey].label}】！`, 'success');
         }
 
-        /* --- 新增成員帳號 --- */
+        /* --- 手動新增成員帳號 --- */
         function openAddUserModal() {
             openModal(`
                 <div class="p-6 border-b border-slate-100 flex items-center justify-between">
@@ -3622,7 +3032,11 @@
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">所屬部門 *</label>
-                        <input id="new-user-dept" type="text" required placeholder="例如：可靠度測試課" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm">
+                        <input id="new-user-dept" type="text" required placeholder="例如：工程部 / 品管課" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">LINE User ID (選填，若有先填可自動綁定)</label>
+                        <input id="new-user-lineid" type="text" placeholder="U開頭33碼，未填亦可由系統建立紀錄" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono">
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">初始管理層級 *</label>
@@ -3642,16 +3056,18 @@
             e.preventDefault();
             const name = document.getElementById('new-user-name').value.trim();
             const dept = document.getElementById('new-user-dept').value.trim();
+            const customLineId = (document.getElementById('new-user-lineid').value || '').trim();
             const role = document.getElementById('new-user-role').value;
             const colors = ['bg-sky-600', 'bg-indigo-600', 'bg-rose-600', 'bg-teal-600'];
             const newId = 'U_ADD_' + Date.now().toString().slice(-4);
 
             const newUser = {
                 id: newId,
-                lineId: 'U' + Math.random().toString(16).slice(2, 6) + '...' + Math.random().toString(16).slice(2, 6),
+                lineId: customLineId || ('MANUAL_' + Date.now().toString().slice(-6)),
                 name,
                 dept,
                 role,
+                approvalStatus: 'APPROVED',
                 avatarText: safeInitial(name),
                 avatarBg: colors[state.users.length % colors.length],
                 active: true,
@@ -3678,8 +3094,124 @@
 
             syncUserHeaderAndSwitches();
             closeModal();
+            renderNavigation();
             renderCurrentView();
             showToast(`已新增人員 ${name}！`, 'success');
+        }
+
+        /* --- 總管理者審核核准新成員加入 --- */
+        async function approvePendingUser(userId) {
+            const target = getUserById(userId);
+            if (!target) return;
+
+            const deptInput = document.getElementById(`approve-dept-${userId}`);
+            const roleSelect = document.getElementById(`approve-role-${userId}`);
+            const dept = (deptInput ? deptInput.value.trim() : '') || '公司成員';
+            const roleKey = roleSelect ? roleSelect.value : 'GENERAL_USER';
+
+            target.dept = dept;
+            target.role = roleKey;
+            target.approvalStatus = 'APPROVED';
+            target.active = true;
+
+            const logEntry = {
+                id: 'LOG-' + Date.now(),
+                time: formatNowDateTime(),
+                actor: state.currentUser.name,
+                action: `核准新成員「${target.name}」加入系統，任用為【${ROLES[roleKey].label}】`,
+                note: `部門：${dept}`
+            };
+            state.auditLogs.unshift(logEntry);
+
+            if (isCloudMode()) {
+                try {
+                    await cloudApiCall('saveUser', { user: target, auditLog: logEntry });
+                } catch (err) {
+                    showToast(`雲端核准寫入失敗：${err.message}`, 'error');
+                    return;
+                }
+            }
+
+            sendLineBotNotification({
+                category: 'USER_APPROVED',
+                title: '✅ 新成員加入申請已核准',
+                recipients: target.name,
+                badgeColor: 'bg-line',
+                lines: [
+                    { label: '成員姓名', value: `${target.name} (${dept})` },
+                    { label: '核定權限', value: ROLES[roleKey].label },
+                    { label: '核准長官', value: state.currentUser.name }
+                ],
+                footerNote: '現在可以正式使用儀器借還管理系統'
+            });
+
+            renderNavigation();
+            renderCurrentView();
+            showToast(`已核准 ${target.name} 加入系統！`, 'success');
+        }
+
+        /* --- 總管理者刪除人員 / 拒絕加入申請確認彈窗 --- */
+        function openDeleteUserModal(userId, isRejectPending = false) {
+            const target = getUserById(userId);
+            if (!target) return;
+            if (String(target.id) === String(state.currentUser.id)) {
+                showToast('無法刪除目前登入中的總管理者帳號。', 'warning');
+                return;
+            }
+            const title = isRejectPending ? '拒絕加入申請並刪除' : '確認刪除人員帳號';
+            const desc = isRejectPending
+                ? `確定要拒絕「${target.name}」的加入申請並從待審核名單中移除嗎？`
+                : `確定要將「${target.name} (${target.dept})」從系統中永久刪除嗎？刪除後對方將無法登入系統。`;
+
+            openModal(`
+                <div class="p-6 border-b border-slate-100 flex items-center justify-between">
+                    <h3 class="font-bold text-rose-700 text-lg flex items-center gap-2"><i data-lucide="alert-triangle" class="w-5 h-5"></i> ${title}</h3>
+                    <button type="button" onclick="closeModal()" class="p-1.5 rounded-xl hover:bg-slate-100 text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+                </div>
+                <div class="p-6 space-y-4">
+                    <p class="text-sm text-slate-700 leading-relaxed">${escapeHtml(desc)}</p>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">異動原因備註 (選填)</label>
+                        <input id="delete-user-reason" type="text" placeholder="${isRejectPending ? '例如：非本公司同仁 / 重複申請' : '例如：人員離職 / 職務異動'}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-rose-500">
+                    </div>
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold">取消</button>
+                        <button type="button" onclick="confirmDeleteUser('${escapeHtml(target.id)}', ${isRejectPending})" class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold">確認刪除</button>
+                    </div>
+                </div>
+            `);
+        }
+
+        async function confirmDeleteUser(userId, isRejectPending = false) {
+            const target = getUserById(userId);
+            if (!target) return;
+            const reason = (document.getElementById('delete-user-reason') || {}).value || '';
+
+            state.users = state.users.filter(u => u && String(u.id) !== String(userId));
+            const logEntry = {
+                id: 'LOG-' + Date.now(),
+                time: formatNowDateTime(),
+                actor: state.currentUser.name,
+                action: isRejectPending
+                    ? `拒絕新成員「${target.name}」的加入申請並刪除`
+                    : `刪除人員帳號「${target.name}」(${target.dept})`,
+                note: reason.trim() || (isRejectPending ? '審核未通過' : '總管理者移除帳號')
+            };
+            state.auditLogs.unshift(logEntry);
+
+            if (isCloudMode()) {
+                try {
+                    await cloudApiCall('deleteUser', { userId, auditLog: logEntry });
+                } catch (err) {
+                    showToast(`雲端刪除人員失敗：${err.message}`, 'error');
+                    return;
+                }
+            }
+
+            closeModal();
+            renderNavigation();
+            renderCurrentView();
+            showToast(isRejectPending ? `已拒絕並移除 ${target.name} 的申請。` : `已刪除人員 ${target.name}。`, 'success');
         }
 
         /**
@@ -3689,7 +3221,6 @@
          */
         window.onload = async function () {
             loadCompanyConfig();
-            renderLoginRoleList();
             safeCreateIcons();
 
             if (isCloudMode()) {
