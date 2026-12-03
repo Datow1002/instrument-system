@@ -302,7 +302,7 @@
          * ====================================================================
          */
         const COMPANY_CONFIG = {
-            // 1. Google Apps Script 企業後端 API 網址
+            // 1. Google Apps Script 企業後端 API 網址 (正式版 /exec)
             GAS_API_URL: 'https://script.google.com/macros/s/AKfycbxXXEU88Gufhoin96LZVI7n3k2fWGgswuR3AlpF_z2OtwperuBHMGCyu8CqJRoehJgGmg/exec',
             // 2. LINE Login LIFF ID (啟用公司真實 LINE 帳號登入)
             LINE_LIFF_ID: '2012946037-SKd4YbNa',
@@ -761,11 +761,17 @@
 
         function loadCompanyConfig() {
             try {
-                // 1. 讀取本機儲存之設定
+                // 1. 讀取本機儲存之設定 (若曾快取到測試用 /dev 網址，自動修正為正式 /exec 網址)
                 const saved = localStorage.getItem(STORAGE_KEY_CONFIG);
+                let needRepairStorage = false;
                 if (saved) {
                     const parsed = JSON.parse(saved);
-                    if (parsed.gasApiUrl) state.settings.gasApiUrl = parsed.gasApiUrl;
+                    if (parsed.gasApiUrl && !String(parsed.gasApiUrl).trim().endsWith('/dev')) {
+                        state.settings.gasApiUrl = parsed.gasApiUrl.trim();
+                    } else if (parsed.gasApiUrl && String(parsed.gasApiUrl).trim().endsWith('/dev')) {
+                        state.settings.gasApiUrl = COMPANY_CONFIG.GAS_API_URL;
+                        needRepairStorage = true;
+                    }
                     if (parsed.liffId) state.settings.liffId = parsed.liffId;
                     if (parsed.webhookUrl) state.settings.webhookUrl = parsed.webhookUrl;
                     if (parsed.warnMaxDays) state.settings.warnMaxDays = parsed.warnMaxDays;
@@ -776,7 +782,7 @@
                 const paramApi = params.get('api');
                 const paramLiff = params.get('liff');
                 let updatedByUrl = false;
-                if (paramApi && paramApi.startsWith('http')) {
+                if (paramApi && paramApi.startsWith('http') && !paramApi.trim().endsWith('/dev')) {
                     state.settings.gasApiUrl = paramApi.trim();
                     updatedByUrl = true;
                 }
@@ -784,7 +790,7 @@
                     state.settings.liffId = paramLiff.trim();
                     updatedByUrl = true;
                 }
-                if (updatedByUrl) {
+                if (updatedByUrl || needRepairStorage) {
                     persistCompanyConfig();
                 }
             } catch (e) {
@@ -868,7 +874,7 @@
         }
 
         /**
-         * 呼叫 Google Apps Script 後端 API (採用 text/plain 避開瀏覽器 CORS 預檢問題)
+         * 呼叫 Google Apps Script 後端 API (採用 text/plain + omit credentials 避開多帳號與 CORS 預檢問題)
          */
         async function cloudApiCall(action, payload = {}) {
             if (!isCloudMode()) return null;
@@ -878,6 +884,8 @@
             try {
                 const res = await fetch(url, {
                     method: 'POST',
+                    redirect: 'follow',
+                    credentials: 'omit',
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                     body: JSON.stringify({ action, payload })
                 });
@@ -886,9 +894,13 @@
                 try {
                     data = JSON.parse(text);
                 } catch (parseErr) {
-                    throw new Error('後端回應非有效 JSON，請確認 GAS 已部署為「所有人皆可存取」。');
+                    throw new Error('後端回應非有效 JSON，請確認 GAS 部署版本已設為「所有人皆可存取」且網址結尾為 /exec。');
                 }
                 if (data.error) throw new Error(data.error);
+                if (data.ok === false) {
+                    const detail = data.lineResponse || (data.statusCode ? `HTTP ${data.statusCode}` : '後端執行未成功');
+                    throw new Error(detail);
+                }
                 state.lastSyncTime = formatNowTime();
                 return data;
             } finally {
@@ -1140,15 +1152,20 @@
                 badgeColor,
                 lines,
                 footerNote,
-                webhookSent: false
+                webhookSent: false,
+                webhookError: ''
             };
 
             const targetPushUrl = isCloudMode() ? state.settings.gasApiUrl.trim() : (state.settings.webhookUrl || '').trim();
             if (targetPushUrl && targetPushUrl.startsWith('http')) {
                 try {
                     if (isCloudMode()) {
-                        await cloudApiCall('pushLineMessage', msgObj);
-                        msgObj.webhookSent = true;
+                        const res = await cloudApiCall('pushLineMessage', msgObj);
+                        if (res && res.ok !== false) {
+                            msgObj.webhookSent = true;
+                        } else {
+                            throw new Error((res && (res.error || res.lineResponse)) || 'LINE API 未回傳成功');
+                        }
                     } else {
                         await fetch(targetPushUrl, {
                             method: 'POST',
@@ -1165,7 +1182,10 @@
                         msgObj.webhookSent = true;
                     }
                 } catch (err) {
-                    console.warn('Webhook 發送提醒，已保留於模擬記錄中:', err);
+                    const errMsg = err && err.message ? err.message : '網路連線異常';
+                    msgObj.webhookError = errMsg;
+                    console.warn('LINE 推播失敗:', err);
+                    showToast(`LINE 真實推播失敗：${errMsg}`, 'error');
                 }
             }
 
@@ -1306,9 +1326,13 @@
                                 `).join('')}
                             </div>
                             ${msg.footerNote ? `
-                                <div class="px-3.5 py-2 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-500">
+                                <div class="px-3.5 py-2 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-2 text-[10px] text-slate-500">
                                     <span>${escapeHtml(msg.footerNote)}</span>
-                                    ${msg.webhookSent ? '<span class="text-line font-semibold">✓ 已送出真實推播</span>' : '<span class="text-slate-400">模擬卡片</span>'}
+                                    ${msg.webhookSent
+                                        ? '<span class="text-line font-semibold shrink-0">✓ 已送出真實推播</span>'
+                                        : (msg.webhookError
+                                            ? `<span class="text-rose-600 font-semibold text-right">✕ 失敗：${escapeHtml(msg.webhookError)}</span>`
+                                            : '<span class="text-slate-400 shrink-0">模擬卡片</span>')}
                                 </div>
                             ` : ''}
                         </div>
