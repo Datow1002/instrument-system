@@ -781,6 +781,7 @@
                 category: payload.category || 'GENERAL',
                 title: payload.title || '系統通知',
                 recipients: payload.recipients || '管理員',
+                targetLineId: payload.targetLineId || '',
                 badgeColor: payload.badgeColor || 'bg-line',
                 lines: Array.isArray(payload.lines) ? payload.lines : [],
                 footerNote: payload.footerNote || '',
@@ -2636,6 +2637,7 @@
                     ? (req.type === 'BORROW' ? '✅ 儀器借出申請已核准' : '✅ 儀器歸還驗收完成')
                     : '❌ 儀器申請已被駁回',
                 recipients: applicant ? applicant.name : req.userId,
+                targetLineId: applicant && applicant.lineId ? applicant.lineId : '',
                 badgeColor: decision === 'APPROVED' ? 'bg-line' : 'bg-rose-600',
                 lines: [
                     { label: '申請單號', value: req.id },
@@ -3002,6 +3004,7 @@
                 category: 'ROLE_APPOINTED',
                 title: '🎖️ 系統管理層任用通知',
                 recipients: target.name,
+                targetLineId: target.lineId || '',
                 badgeColor: 'bg-purple-600',
                 lines: [
                     { label: '被任用人', value: `${target.name} (${target.dept})` },
@@ -3136,6 +3139,7 @@
                 category: 'USER_APPROVED',
                 title: '✅ 新成員加入申請已核准',
                 recipients: target.name,
+                targetLineId: target.lineId || '',
                 badgeColor: 'bg-line',
                 lines: [
                     { label: '成員姓名', value: `${target.name} (${dept})` },
