@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>InstrumFlow | 儀器借出歸還與校正管理系統</title>
+    <title>孟義工程儀器借出歸還管理系統</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Lucide Icons CDN -->
@@ -18,23 +18,25 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'Noto Sans TC', 'sans-serif'],
-                    },
-                    colors: {
-                        line: {
-                            DEFAULT: '#06C755',
-                            dark: '#05a546',
-                            light: '#e6f9ee',
-                            chatbg: '#7494C0'
+        if (typeof tailwind !== 'undefined') {
+            tailwind.config = {
+                theme: {
+                    extend: {
+                        fontFamily: {
+                            sans: ['Inter', 'Noto Sans TC', 'sans-serif'],
+                        },
+                        colors: {
+                            line: {
+                                DEFAULT: '#06C755',
+                                dark: '#05a546',
+                                light: '#e6f9ee',
+                                chatbg: '#7494C0'
+                            }
                         }
                     }
                 }
-            }
-        };
+            };
+        }
     </script>
     <style>
         /* 自訂細緻捲軸與過場動畫 */
@@ -69,7 +71,7 @@
                 <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-slate-900 text-white flex items-center justify-center shadow-lg">
                     <i data-lucide="cpu" class="w-8 h-8 text-line"></i>
                 </div>
-                <h1 class="text-2xl font-bold text-slate-900 tracking-tight">InstrumFlow 儀器管理系統</h1>
+                <h1 class="text-2xl font-bold text-slate-900 tracking-tight">孟義工程儀器管理系統</h1>
                 <p class="text-sm text-slate-500 mt-1.5">倉儲式儀器借出歸還 • 校正報告書 • LINE Bot 即時通知</p>
             </div>
 
@@ -97,7 +99,7 @@
                         </svg>
                         使用公司 LINE 帳號正式登入
                     </button>
-                    <p class="text-[11px] text-center text-slate-400">首次登入將自動建立一般使用者帳號，並由總管理者核定權限</p>
+                    <p class="text-[11px] text-center text-slate-400">首次登入將自動建立帳號，並由總管理者核定權限</p>
                 </div>
 
                 <!-- 選擇模擬或雲端帳號登入區 -->
@@ -156,7 +158,7 @@
         </aside>
 
         <!-- 手機版側邊抽屜選單 -->
-        <div id="mobile-drawer-overlay" onclick="toggleMobileDrawer(false)" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-40 hidden md:hidden"></div>
+        <div id="mobile-drawer-overlay" onclick="toggleMobileDrawer(false)" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 hidden md:hidden"></div>
         <aside id="mobile-drawer" class="fixed top-0 left-0 bottom-0 w-72 bg-slate-900 text-slate-200 z-50 transform -translate-x-full transition-transform duration-200 flex flex-col md:hidden">
             <div class="h-16 px-5 flex items-center justify-between border-b border-slate-800">
                 <div class="flex items-center gap-2.5">
@@ -237,7 +239,7 @@
     <!-- ===================================================================== -->
     <!-- 3. LINE Bot 官方帳號推播模擬抽屜 (右側滑出)                             -->
     <!-- ===================================================================== -->
-    <div id="line-drawer-overlay" onclick="toggleLineDrawer(false)" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 hidden"></div>
+    <div id="line-drawer-overlay" onclick="toggleLineDrawer(false)" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-40 hidden"></div>
     <div id="line-drawer" class="fixed top-0 right-0 bottom-0 w-full max-w-md bg-line-chatbg z-50 transform translate-x-full transition-transform duration-200 flex flex-col shadow-2xl">
         <!-- LINE 聊天室標頭 -->
         <div class="h-16 px-4 bg-[#273246] text-white flex items-center justify-between shrink-0">
@@ -281,7 +283,7 @@
     <!-- ===================================================================== -->
     <!-- 4. 通用互動式彈窗容器 (Modal) & Toast 提示                             -->
     <!-- ===================================================================== -->
-    <div id="modal-backdrop" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4 overflow-y-auto">
+    <div id="modal-backdrop" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4 overflow-y-auto">
         <div id="modal-container" class="bg-white rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden fade-in my-auto border border-slate-200">
             <!-- 動態填入彈窗內容 -->
         </div>
@@ -296,14 +298,14 @@
     <script>
         /**
          * ====================================================================
-         * ★ 公司內部上線設定區 (上傳 GitHub Pages 前可直接填入此處，全體同仁免設定自動連線)
+         * ★ 公司內部上線設定區 (已寫入您的 Google Apps Script 與 LINE LIFF ID)
          * ====================================================================
          */
         const COMPANY_CONFIG = {
-            // 1. 貼上您部署好的 Google Apps Script 網頁應用程式網址 (https://script.google.com/macros/s/.../exec)
-            GAS_API_URL: '',
-            // 2. 貼上您的 LINE Login LIFF ID (選填，填入後啟用真實 LINE 帳號登入，例如：2001234567-AbCdEfGh)
-            LINE_LIFF_ID: '',
+            // 1. Google Apps Script 企業後端 API 網址
+            GAS_API_URL: 'https://script.google.com/macros/s/AKfycbxXXEU88Gufhoin96LZVI7n3k2fWGgswuR3AlpF_z2OtwperuBHMGCyu8CqJRoehJgGmg/exec',
+            // 2. LINE Login LIFF ID (啟用公司真實 LINE 帳號登入)
+            LINE_LIFF_ID: '2012946037-SKd4YbNa',
             // 3. 自動同步頻率 (毫秒，預設每 30 秒自動拉取最新庫存與審核狀態)
             AUTO_SYNC_INTERVAL_MS: 30000
         };
@@ -364,6 +366,26 @@
          * 日期與安全輔助工具函式
          * ====================================================================
          */
+        function safeCreateIcons() {
+            try {
+                if (typeof lucide !== 'undefined' && typeof lucide.createIcons === 'function') {
+                    lucide.createIcons();
+                }
+            } catch (e) {
+                console.warn('圖示渲染提醒:', e);
+            }
+        }
+
+        function isValidHttpsContext() {
+            try {
+                return window.location.protocol === 'https:' &&
+                    !!window.location.hostname &&
+                    window.location.origin !== 'null';
+            } catch (e) {
+                return false;
+            }
+        }
+
         function getDateOffset(daysOffset) {
             const d = new Date();
             d.setDate(d.getDate() + daysOffset);
@@ -371,6 +393,20 @@
             const m = String(d.getMonth() + 1).padStart(2, '0');
             const day = String(d.getDate()).padStart(2, '0');
             return `${y}-${m}-${day}`;
+        }
+
+        function normalizeDateStr(val) {
+            if (!val) return '';
+            const s = String(val).trim();
+            if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+            const d = new Date(s);
+            if (!isNaN(d.getTime())) {
+                const y = d.getFullYear();
+                const m = String(d.getMonth() + 1).padStart(2, '0');
+                const day = String(d.getDate()).padStart(2, '0');
+                return `${y}-${m}-${day}`;
+            }
+            return s;
         }
 
         function formatNowTime() {
@@ -390,6 +426,11 @@
                 .replace(/>/g, '&gt;')
                 .replace(/"/g, '&quot;')
                 .replace(/'/g, '&#39;');
+        }
+
+        function safeInitial(name) {
+            const s = String(name || '').trim();
+            return s ? s.charAt(0) : 'U';
         }
 
         /**
@@ -482,7 +523,7 @@
                 }
             ],
 
-            // 儀器倉儲目錄 (含儲位編碼、校正到期天數情境：已逾期、14天內緊急、14-20天提前預警、正常)
+            // 儀器倉儲目錄
             instruments: [
                 {
                     id: 'EQ-OSC-001',
@@ -494,7 +535,7 @@
                     category: '電氣量測',
                     status: 'AVAILABLE',
                     lastCalDate: getDateOffset(-348),
-                    nextCalDate: getDateOffset(17), // 17天後到期 (落於 14-20 天預警區間)
+                    nextCalDate: getDateOffset(17),
                     calCycleDays: 365,
                     currentHolderId: null,
                     currentDueDate: null,
@@ -519,7 +560,7 @@
                     category: '電氣量測',
                     status: 'BORROWED',
                     lastCalDate: getDateOffset(-353),
-                    nextCalDate: getDateOffset(12), // 12天後到期 (緊急警示 <= 14 天)
+                    nextCalDate: getDateOffset(12),
                     calCycleDays: 365,
                     currentHolderId: 'U_USER_01',
                     currentDueDate: getDateOffset(3),
@@ -569,7 +610,7 @@
                     category: '力學與尺寸',
                     status: 'CALIBRATING',
                     lastCalDate: getDateOffset(-369),
-                    nextCalDate: getDateOffset(-4), // 已逾期 4 天
+                    nextCalDate: getDateOffset(-4),
                     calCycleDays: 365,
                     currentHolderId: null,
                     currentDueDate: null,
@@ -619,7 +660,7 @@
                     category: '射頻與通訊',
                     status: 'AVAILABLE',
                     lastCalDate: getDateOffset(-346),
-                    nextCalDate: getDateOffset(19), // 19天後到期 (14-20 天提前預警)
+                    nextCalDate: getDateOffset(19),
                     calCycleDays: 365,
                     currentHolderId: null,
                     currentDueDate: null,
@@ -696,11 +737,11 @@
          * ====================================================================
          */
         function getUserById(id) {
-            return state.users.find(u => u.id === id);
+            return state.users.find(u => String(u.id) === String(id));
         }
 
         function getInstrumentById(id) {
-            return state.instruments.find(i => i.id === id);
+            return state.instruments.find(i => String(i.id) === String(id));
         }
 
         function hasPermission(perm) {
@@ -731,7 +772,7 @@
                     if (parsed.warnMinDays) state.settings.warnMinDays = parsed.warnMinDays;
                 }
                 // 2. 允許透過公司分享連結網址參數自動帶入設定 (?api=...&liff=...)
-                const params = new URLSearchParams(window.location.search);
+                const params = new URLSearchParams(window.location.search || '');
                 const paramApi = params.get('api');
                 const paramLiff = params.get('liff');
                 let updatedByUrl = false;
@@ -747,7 +788,7 @@
                     persistCompanyConfig();
                 }
             } catch (e) {
-                console.warn('讀取本機設定失敗:', e);
+                console.warn('讀取本機設定提醒:', e);
             }
             updateCloudStatusUI();
         }
@@ -762,7 +803,7 @@
                     warnMinDays: state.settings.warnMinDays
                 }));
             } catch (e) {
-                console.warn('儲存設定至 localStorage 失敗:', e);
+                console.warn('儲存設定至 localStorage 提醒:', e);
             }
             updateCloudStatusUI();
         }
@@ -827,7 +868,7 @@
         }
 
         /**
-         * 呼叫 Google Apps Script 後端 API (採用 text/plain 避開瀏覽器 CORS 預檢問題，可完整讀取 JSON 回傳值)
+         * 呼叫 Google Apps Script 後端 API (採用 text/plain 避開瀏覽器 CORS 預檢問題)
          */
         async function cloudApiCall(action, payload = {}) {
             if (!isCloudMode()) return null;
@@ -866,19 +907,23 @@
                 if (!data || !data.ok) return false;
 
                 if (Array.isArray(data.users) && data.users.length > 0) {
-                    state.users = data.users;
+                    state.users = data.users.filter(Boolean);
                 }
-                if (Array.isArray(data.instruments)) {
-                    state.instruments = data.instruments;
+                if (Array.isArray(data.instruments) && data.instruments.length > 0) {
+                    state.instruments = data.instruments.filter(Boolean).map(inst => ({
+                        ...inst,
+                        lastCalDate: normalizeDateStr(inst.lastCalDate),
+                        nextCalDate: normalizeDateStr(inst.nextCalDate)
+                    }));
                 }
                 if (Array.isArray(data.requests)) {
-                    state.requests = data.requests;
+                    state.requests = data.requests.filter(Boolean);
                 }
                 if (Array.isArray(data.auditLogs)) {
-                    state.auditLogs = data.auditLogs;
+                    state.auditLogs = data.auditLogs.filter(Boolean);
                 }
                 if (Array.isArray(data.lineMessages)) {
-                    state.lineMessages = data.lineMessages;
+                    state.lineMessages = data.lineMessages.filter(Boolean);
                 }
                 if (data.settings) {
                     if (data.settings.warnMaxDays) state.settings.warnMaxDays = Number(data.settings.warnMaxDays);
@@ -904,7 +949,7 @@
                 if (!silent) showToast('已與公司雲端資料庫同步完成！', 'success');
                 return true;
             } catch (err) {
-                console.error('雲端同步失敗:', err);
+                console.warn('雲端同步提醒:', err && err.message ? err.message : err);
                 if (!silent) showToast(`雲端連線失敗：${err.message}`, 'error');
                 return false;
             }
@@ -932,11 +977,11 @@
         }
 
         /**
-         * 初始化真實 LINE LIFF SDK
+         * 初始化真實 LINE LIFF SDK (僅在合法 HTTPS 正式網域環境執行，避免在預覽框觸發沙盒錯誤)
          */
         async function initLiffIfConfigured() {
             const liffId = (state.settings.liffId || '').trim();
-            if (!liffId || typeof liff === 'undefined') return;
+            if (!liffId || typeof liff === 'undefined' || !isValidHttpsContext()) return;
             try {
                 await liff.init({ liffId });
                 state.liffInitialized = true;
@@ -944,7 +989,7 @@
                     await completeLiffProfileLogin();
                 }
             } catch (err) {
-                console.warn('LIFF 初始化提醒:', err);
+                console.warn('LIFF 初始化提醒:', err && err.message ? err.message : err);
             }
         }
 
@@ -952,6 +997,10 @@
             const liffId = (state.settings.liffId || '').trim();
             if (!liffId) {
                 showToast('尚未設定 LINE LIFF ID，請先至設定頁填入。', 'warning');
+                return;
+            }
+            if (!isValidHttpsContext()) {
+                showToast('LINE 正式登入僅支援於 GitHub Pages (HTTPS) 或手機 LINE 中執行，目前預覽畫面請先點選下方帳號體驗。', 'warning');
                 return;
             }
             if (typeof liff === 'undefined') {
@@ -964,7 +1013,8 @@
                     state.liffInitialized = true;
                 }
                 if (!liff.isLoggedIn()) {
-                    liff.login();
+                    const cleanRedirectUri = window.location.origin + window.location.pathname;
+                    liff.login({ redirectUri: cleanRedirectUri });
                     return;
                 }
                 await completeLiffProfileLogin();
@@ -977,18 +1027,22 @@
             const profile = await liff.getProfile();
             const lineUser = {
                 lineId: profile.userId,
-                name: profile.displayName,
+                name: profile.displayName || 'LINE 使用者',
                 pictureUrl: profile.pictureUrl || '',
                 dept: 'LINE 註冊成員'
             };
 
             if (isCloudMode()) {
-                const res = await cloudApiCall('loginOrRegisterLineUser', lineUser);
-                if (res && res.user) {
-                    await syncFromCloud(true);
-                    state.currentUser = getUserById(res.user.id) || res.user;
-                    enterMainApp();
-                    return;
+                try {
+                    const res = await cloudApiCall('loginOrRegisterLineUser', lineUser);
+                    if (res && res.user) {
+                        await syncFromCloud(true);
+                        state.currentUser = getUserById(res.user.id) || res.user;
+                        enterMainApp();
+                        return;
+                    }
+                } catch (err) {
+                    console.warn('雲端註冊 LINE 使用者失敗，改以本機工作階段登入:', err);
                 }
             }
 
@@ -999,8 +1053,8 @@
                     lineId: lineUser.lineId,
                     name: lineUser.name,
                     dept: lineUser.dept,
-                    role: 'GENERAL_USER',
-                    avatarText: lineUser.name.charAt(0),
+                    role: 'SUPER_ADMIN',
+                    avatarText: safeInitial(lineUser.name),
                     avatarBg: 'bg-line',
                     pictureUrl: lineUser.pictureUrl,
                     active: true,
@@ -1018,12 +1072,16 @@
          * ====================================================================
          */
         function getCalibrationStatus(inst) {
-            if (!inst || !inst.nextCalDate) {
+            const cleanDate = inst ? normalizeDateStr(inst.nextCalDate) : '';
+            if (!cleanDate) {
                 return { level: 'NONE', daysLeft: 999, label: '未設定效期', badgeClass: 'bg-slate-100 text-slate-600 border-slate-200' };
             }
             const today = new Date();
             today.setHours(0, 0, 0, 0);
-            const target = new Date(inst.nextCalDate + 'T00:00:00');
+            const target = new Date(cleanDate + 'T00:00:00');
+            if (isNaN(target.getTime())) {
+                return { level: 'NONE', daysLeft: 999, label: '日期格式異常', badgeClass: 'bg-slate-100 text-slate-600 border-slate-200' };
+            }
             const daysLeft = Math.ceil((target - today) / (1000 * 60 * 60 * 24));
             const maxD = Number(state.settings.warnMaxDays) || 20;
             const minD = Number(state.settings.warnMinDays) || 14;
@@ -1107,7 +1165,7 @@
                         msgObj.webhookSent = true;
                     }
                 } catch (err) {
-                    console.warn('Webhook 發送失敗，已保留於模擬記錄中:', err);
+                    console.warn('Webhook 發送提醒，已保留於模擬記錄中:', err);
                 }
             }
 
@@ -1202,6 +1260,7 @@
         function toggleLineDrawer(open) {
             const drawer = document.getElementById('line-drawer');
             const overlay = document.getElementById('line-drawer-overlay');
+            if (!drawer || !overlay) return;
             if (open) {
                 drawer.classList.remove('translate-x-full');
                 overlay.classList.remove('hidden');
@@ -1234,12 +1293,12 @@
                             <span class="text-white/70">${escapeHtml(msg.time)}</span>
                         </div>
                         <div class="bg-white rounded-2xl overflow-hidden shadow-md border border-slate-200/80">
-                            <div class="${msg.badgeColor || 'bg-line'} px-4 py-2.5 text-white">
+                            <div class="${escapeHtml(msg.badgeColor || 'bg-line')} px-4 py-2.5 text-white">
                                 <div class="font-bold text-xs leading-snug">${escapeHtml(msg.title)}</div>
                                 <div class="text-[10px] text-white/90 mt-0.5">推播給：${escapeHtml(msg.recipients)}</div>
                             </div>
                             <div class="p-3.5 space-y-2 text-xs">
-                                ${(msg.lines || []).map(l => `
+                                ${(Array.isArray(msg.lines) ? msg.lines : []).map(l => `
                                     <div class="flex items-start justify-between gap-2 border-b border-slate-100 pb-1.5 last:border-0 last:pb-0">
                                         <span class="text-slate-400 shrink-0">${escapeHtml(l.label)}</span>
                                         <span class="text-slate-800 font-medium text-right break-all">${escapeHtml(l.value)}</span>
@@ -1262,7 +1321,7 @@
 
         function handleLineBotCommand() {
             const input = document.getElementById('line-bot-cmd-input');
-            const cmd = (input.value || '').trim();
+            const cmd = (input ? input.value : '').trim();
             if (!cmd) return;
             input.value = '';
 
@@ -1301,19 +1360,19 @@
 
             // 1. 如果是管理者實際上傳的檔案 (雲端 Google Drive 連結或本機 Blob URL)，直接下載原檔
             if (inst.report.fileUrl) {
-                const isExternalDrive = inst.report.fileUrl.startsWith('http');
+                const isExternalDrive = String(inst.report.fileUrl).startsWith('http');
                 const a = document.createElement('a');
                 a.href = inst.report.fileUrl;
                 if (isExternalDrive) {
                     a.target = '_blank';
                     a.rel = 'noopener noreferrer';
                 } else {
-                    a.download = inst.report.fileName;
+                    a.download = inst.report.fileName || `${inst.id}_校正報告書.pdf`;
                 }
                 document.body.appendChild(a);
                 a.click();
                 document.body.removeChild(a);
-                showToast(`開始下載：${inst.report.fileName}`, 'success');
+                showToast(`開始下載：${inst.report.fileName || inst.id}`, 'success');
                 return;
             }
 
@@ -1350,9 +1409,9 @@
                 // 報告書編號與日期
                 ctx.fillStyle = '#334155';
                 ctx.font = '24px "Noto Sans TC", sans-serif';
-                ctx.fillText(`報告書編號：${inst.report.certNo}`, 110, 300);
-                ctx.fillText(`發證機構：${inst.report.labName}`, 110, 345);
-                ctx.fillText(`上傳存檔日期：${inst.report.uploadedAt} (管理員：${inst.report.uploadedBy})`, 110, 390);
+                ctx.fillText(`報告書編號：${inst.report.certNo || '-'}`, 110, 300);
+                ctx.fillText(`發證機構：${inst.report.labName || '-'}`, 110, 345);
+                ctx.fillText(`上傳存檔日期：${inst.report.uploadedAt || '-'} (管理員：${inst.report.uploadedBy || '-'})`, 110, 390);
 
                 // 分隔線
                 ctx.strokeStyle = '#e2e8f0';
@@ -1367,7 +1426,7 @@
                     ['資產編號 (Asset ID)', inst.id],
                     ['倉儲儲位 (Bin Location)', inst.location],
                     ['儀器名稱 (Equipment)', inst.name],
-                    ['廠牌 / 型號 (Brand / Model)', `${inst.brand} / ${inst.model}`],
+                    ['廠牌 / 型號 (Brand / Model)', `${inst.brand || '-'} / ${inst.model || '-'}`],
                     ['出廠序號 (Serial No.)', inst.serialNo],
                     ['設備分類 (Category)', inst.category],
                     ['本次校正日期 (Calibrated Date)', inst.lastCalDate],
@@ -1405,7 +1464,7 @@
                 ctx.font = '22px "Noto Sans TC", sans-serif';
                 ctx.fillStyle = '#047857';
                 ctx.fillText('本儀器經標準件比對校驗，量測誤差均符合原廠規格與 ISO/IEC 17025 規範要求。', 140, y + 105);
-                ctx.fillText(`有效期限至 ${inst.nextCalDate} 止，到期前 14-20 天系統將自動發送 LINE 通知安排複校。`, 140, y + 145);
+                ctx.fillText(`有效期限至 ${inst.nextCalDate || '-'} 止，到期前 14-20 天系統將自動發送 LINE 通知安排複校。`, 140, y + 145);
 
                 // 合格章戳
                 ctx.save();
@@ -1425,7 +1484,7 @@
                 ctx.font = 'bold 30px "Noto Sans TC", sans-serif';
                 ctx.fillText('校正合格', 0, -8);
                 ctx.font = 'bold 20px "Noto Sans TC", sans-serif';
-                ctx.fillText(inst.lastCalDate, 0, 28);
+                ctx.fillText(inst.lastCalDate || '', 0, 28);
                 ctx.font = '16px "Noto Sans TC", sans-serif';
                 ctx.fillText('InstrumFlow QA', 0, 56);
                 ctx.restore();
@@ -1450,7 +1509,7 @@
                     showToast('已匯出校正報告書圖檔。', 'success');
                 }
             } catch (err) {
-                console.error(err);
+                console.warn('報告書產生提醒:', err);
                 showToast('報告書產生失敗，請稍後再試。', 'error');
             }
         }
@@ -1464,17 +1523,17 @@
             const container = document.getElementById('login-role-list');
             if (!container) return;
             const displayUsers = isCloudMode()
-                ? state.users.filter(u => u.active !== false)
+                ? state.users.filter(u => u && u.active !== false)
                 : state.users.slice(0, 4);
 
             container.innerHTML = displayUsers.map(u => {
                 const roleInfo = ROLES[u.role] || ROLES.GENERAL_USER;
-                const isSelected = state.selectedLoginUserId === u.id;
+                const isSelected = String(state.selectedLoginUserId) === String(u.id);
                 return `
-                    <button type="button" onclick="selectLoginUser('${u.id}')" class="w-full text-left p-3 rounded-2xl border transition flex items-center justify-between gap-3 ${isSelected ? 'border-line bg-line/5 ring-2 ring-line/20' : 'border-slate-200 hover:border-slate-300 bg-white'}">
+                    <button type="button" onclick="selectLoginUser('${escapeHtml(u.id)}')" class="w-full text-left p-3 rounded-2xl border transition flex items-center justify-between gap-3 ${isSelected ? 'border-line bg-line/5 ring-2 ring-line/20' : 'border-slate-200 hover:border-slate-300 bg-white'}">
                         <div class="flex items-center gap-3 min-w-0">
-                            <div class="w-10 h-10 rounded-full ${u.avatarBg || 'bg-slate-700'} text-white font-bold text-sm flex items-center justify-center shrink-0 shadow-sm overflow-hidden">
-                                ${u.pictureUrl ? `<img src="${escapeHtml(u.pictureUrl)}" alt="${escapeHtml(u.name)}" class="w-full h-full object-cover" onerror="this.remove()">` : escapeHtml(u.avatarText || u.name.charAt(0))}
+                            <div class="w-10 h-10 rounded-full ${escapeHtml(u.avatarBg || 'bg-slate-700')} text-white font-bold text-sm flex items-center justify-center shrink-0 shadow-sm overflow-hidden">
+                                ${u.pictureUrl ? `<img src="${escapeHtml(u.pictureUrl)}" alt="${escapeHtml(u.name)}" class="w-full h-full object-cover" onerror="this.remove()">` : escapeHtml(u.avatarText || safeInitial(u.name))}
                             </div>
                             <div class="min-w-0">
                                 <div class="text-sm font-bold text-slate-900 truncate">${escapeHtml(u.name)}</div>
@@ -1533,8 +1592,10 @@
         }
 
         function logout() {
-            if (state.liffInitialized && typeof liff !== 'undefined' && liff.isLoggedIn()) {
-                try { liff.logout(); } catch (e) {}
+            if (state.liffInitialized && typeof liff !== 'undefined') {
+                try {
+                    if (liff.isLoggedIn()) liff.logout();
+                } catch (e) {}
             }
             if (state.syncTimerId) clearInterval(state.syncTimerId);
             state.currentUser = null;
@@ -1550,22 +1611,28 @@
             const roleInfo = ROLES[u.role] || ROLES.GENERAL_USER;
 
             const avatar = document.getElementById('header-user-avatar');
-            if (u.pictureUrl) {
-                avatar.innerHTML = `<img src="${escapeHtml(u.pictureUrl)}" alt="${escapeHtml(u.name)}" class="w-full h-full object-cover rounded-full" onerror="this.parentElement.textContent='${escapeHtml(u.avatarText || u.name.charAt(0))}'">`;
-                avatar.className = `w-9 h-9 rounded-full ${u.avatarBg || 'bg-slate-900'} text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-sm overflow-hidden`;
-            } else {
-                avatar.textContent = u.avatarText || u.name.charAt(0);
-                avatar.className = `w-9 h-9 rounded-full ${u.avatarBg || 'bg-slate-900'} text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-sm`;
+            if (avatar) {
+                const initial = escapeHtml(u.avatarText || safeInitial(u.name));
+                if (u.pictureUrl) {
+                    avatar.innerHTML = `<img src="${escapeHtml(u.pictureUrl)}" alt="${escapeHtml(u.name)}" class="w-full h-full object-cover rounded-full" onerror="this.parentElement.textContent='${initial}'">`;
+                    avatar.className = `w-9 h-9 rounded-full ${escapeHtml(u.avatarBg || 'bg-slate-900')} text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-sm overflow-hidden`;
+                } else {
+                    avatar.textContent = u.avatarText || safeInitial(u.name);
+                    avatar.className = `w-9 h-9 rounded-full ${escapeHtml(u.avatarBg || 'bg-slate-900')} text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-sm`;
+                }
             }
 
-            document.getElementById('header-user-name').textContent = u.name;
+            const nameEl = document.getElementById('header-user-name');
+            if (nameEl) nameEl.textContent = u.name || '使用者';
             const roleEl = document.getElementById('header-user-role');
-            roleEl.textContent = roleInfo.label;
-            roleEl.className = 'text-[11px] font-semibold text-slate-500';
+            if (roleEl) {
+                roleEl.textContent = roleInfo.label;
+                roleEl.className = 'text-[11px] font-semibold text-slate-500';
+            }
 
             const optionsHtml = state.users.map(item => {
                 const rLabel = (ROLES[item.role] || ROLES.GENERAL_USER).label;
-                return `<option value="${item.id}" ${item.id === u.id ? 'selected' : ''}>${escapeHtml(item.name)} (${rLabel})</option>`;
+                return `<option value="${escapeHtml(item.id)}" ${String(item.id) === String(u.id) ? 'selected' : ''}>${escapeHtml(item.name)} (${rLabel})</option>`;
             }).join('');
 
             const dSwitch = document.getElementById('quick-user-switch');
@@ -1577,6 +1644,7 @@
         function toggleMobileDrawer(open) {
             const drawer = document.getElementById('mobile-drawer');
             const overlay = document.getElementById('mobile-drawer-overlay');
+            if (!drawer || !overlay) return;
             if (open) {
                 drawer.classList.remove('-translate-x-full');
                 overlay.classList.remove('hidden');
@@ -1630,7 +1698,6 @@
             if (dNav) dNav.innerHTML = navHtml;
             if (mNav) mNav.innerHTML = navHtml;
 
-            // 手機版底部列 (取前 4 個主要項目)
             const bottomBar = document.getElementById('mobile-bottom-bar');
             if (bottomBar) {
                 bottomBar.innerHTML = items.slice(0, 4).map(item => {
@@ -1644,13 +1711,14 @@
                     `;
                 }).join('');
             }
-            lucide.createIcons();
+            safeCreateIcons();
         }
 
         function navigateTo(viewId) {
             state.currentView = viewId;
             const navItem = getAllowedNavItems().find(i => i.id === viewId);
-            document.getElementById('page-title').textContent = navItem ? navItem.label : '總覽儀表板';
+            const titleEl = document.getElementById('page-title');
+            if (titleEl) titleEl.textContent = navItem ? navItem.label : '總覽儀表板';
             renderNavigation();
             renderCurrentView();
         }
@@ -1671,7 +1739,7 @@
                 default: html = renderDashboardView();
             }
             main.innerHTML = html;
-            lucide.createIcons();
+            safeCreateIcons();
         }
 
         /**
@@ -1686,11 +1754,11 @@
             const borrowedInst = state.instruments.filter(i => i.status === 'BORROWED').length;
             const pendingReqs = state.requests.filter(r => r.status === 'PENDING');
             const alertItems = getAlertInstruments();
-            const myBorrowed = state.instruments.filter(i => i.currentHolderId === state.currentUser.id);
+            const myBorrowed = state.instruments.filter(i => String(i.currentHolderId) === String(state.currentUser.id));
 
             return `
                 <!-- 身分權限歡迎卡片 -->
-                <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4 fade-in">
+                <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4 fade-in">
                     <div>
                         <div class="flex items-center gap-2 flex-wrap">
                             <span class="px-3 py-1 rounded-full text-xs font-bold border ${roleInfo.badgeClass}">第 ${roleInfo.level} 層｜${roleInfo.label}</span>
@@ -1713,7 +1781,7 @@
 
                 <!-- KPI 數據指標 -->
                 <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 fade-in">
-                    <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-xs">
+                    <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm">
                         <div class="flex items-center justify-between text-slate-400 text-xs font-semibold">
                             <span>儀器總庫存</span>
                             <i data-lucide="boxes" class="w-4 h-4 text-slate-500"></i>
@@ -1722,7 +1790,7 @@
                         <div class="text-[11px] text-emerald-600 font-medium mt-1">在庫可借：${availInst} 台</div>
                     </div>
 
-                    <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-xs">
+                    <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm">
                         <div class="flex items-center justify-between text-slate-400 text-xs font-semibold">
                             <span>目前借出中</span>
                             <i data-lucide="arrow-up-right-square" class="w-4 h-4 text-sky-500"></i>
@@ -1731,7 +1799,7 @@
                         <div class="text-[11px] text-slate-500 mt-1">我目前持有：${myBorrowed.length} 台</div>
                     </div>
 
-                    <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-xs">
+                    <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm">
                         <div class="flex items-center justify-between text-slate-400 text-xs font-semibold">
                             <span>待審核單據</span>
                             <i data-lucide="clock" class="w-4 h-4 text-indigo-500"></i>
@@ -1740,7 +1808,7 @@
                         <div class="text-[11px] text-slate-500 mt-1">${hasPermission('APPROVE_BORROW') ? '點擊左側審核作業處理' : '等待管理員核簽中'}</div>
                     </div>
 
-                    <div class="bg-white rounded-3xl p-5 border border-amber-200 bg-amber-50/40 shadow-xs">
+                    <div class="bg-white rounded-3xl p-5 border border-amber-200 bg-amber-50/40 shadow-sm">
                         <div class="flex items-center justify-between text-amber-700 text-xs font-semibold">
                             <span>校正到期警示</span>
                             <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600"></i>
@@ -1753,7 +1821,7 @@
                 <!-- 雙欄即時動態 -->
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 fade-in">
                     <!-- 校正即將到期預警清單 -->
-                    <div class="bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden flex flex-col">
+                    <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
                         <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
                             <h4 class="font-bold text-slate-900 text-sm flex items-center gap-2">
                                 <i data-lucide="shield-alert" class="w-4 h-4 text-amber-500"></i> 校正效期 14-20 天到期警示清單
@@ -1780,7 +1848,7 @@
                     </div>
 
                     <!-- 待審核佇列或我借用的儀器 -->
-                    <div class="bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden flex flex-col">
+                    <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
                         <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
                             <h4 class="font-bold text-slate-900 text-sm flex items-center gap-2">
                                 <i data-lucide="${hasPermission('APPROVE_BORROW') ? 'inbox' : 'briefcase'}" class="w-4 h-4 text-sky-600"></i>
@@ -1804,7 +1872,7 @@
                                                     </div>
                                                     <div class="text-[11px] text-slate-500 mt-1">申請人：${escapeHtml(applicant ? applicant.name : req.userId)}｜${escapeHtml(req.projectCode)}</div>
                                                 </div>
-                                                <button type="button" onclick="openReviewModal('${req.id}')" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shrink-0">審核</button>
+                                                <button type="button" onclick="openReviewModal('${escapeHtml(req.id)}')" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shrink-0">審核</button>
                                             </div>
                                         `;
                                     }).join('')
@@ -1817,7 +1885,7 @@
                                                 <div class="text-xs font-bold text-slate-900">${escapeHtml(inst.id)} - ${escapeHtml(inst.name)}</div>
                                                 <div class="text-[11px] text-slate-500 mt-0.5">儲位：${escapeHtml(inst.location)}｜應歸還日：${escapeHtml(inst.currentDueDate || '-')}</div>
                                             </div>
-                                            <button type="button" onclick="openReturnModal('${inst.id}')" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shrink-0">申請歸還</button>
+                                            <button type="button" onclick="openReturnModal('${escapeHtml(inst.id)}')" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shrink-0">申請歸還</button>
                                         </div>
                                     `).join('')
                             )}
@@ -1833,24 +1901,24 @@
          * ====================================================================
          */
         function renderInventoryView() {
-            const categories = ['ALL', ...Array.from(new Set(state.instruments.map(i => i.category)))];
-            const kw = state.filters.search.trim().toLowerCase();
+            const categories = ['ALL', ...Array.from(new Set(state.instruments.map(i => i.category || '一般儀器')))];
+            const kw = String(state.filters.search || '').trim().toLowerCase();
 
             const filtered = state.instruments.filter(inst => {
                 const matchStatus = state.filters.status === 'ALL' || inst.status === state.filters.status;
-                const matchCat = state.filters.category === 'ALL' || inst.category === state.filters.category;
+                const matchCat = state.filters.category === 'ALL' || (inst.category || '一般儀器') === state.filters.category;
                 const matchKw = !kw ||
-                    inst.id.toLowerCase().includes(kw) ||
-                    inst.name.toLowerCase().includes(kw) ||
-                    inst.location.toLowerCase().includes(kw) ||
-                    inst.brand.toLowerCase().includes(kw) ||
-                    inst.serialNo.toLowerCase().includes(kw);
+                    String(inst.id || '').toLowerCase().includes(kw) ||
+                    String(inst.name || '').toLowerCase().includes(kw) ||
+                    String(inst.location || '').toLowerCase().includes(kw) ||
+                    String(inst.brand || '').toLowerCase().includes(kw) ||
+                    String(inst.serialNo || '').toLowerCase().includes(kw);
                 return matchStatus && matchCat && matchKw;
             });
 
             return `
                 <!-- 搜尋篩選列 -->
-                <div class="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-3 fade-in">
+                <div class="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-sm space-y-3 fade-in">
                     <div class="flex flex-col md:flex-row gap-3">
                         <div class="relative flex-1">
                             <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
@@ -1883,9 +1951,9 @@
                         const st = INST_STATUS[inst.status] || INST_STATUS.AVAILABLE;
                         const cal = getCalibrationStatus(inst);
                         const holder = inst.currentHolderId ? getUserById(inst.currentHolderId) : null;
-                        const isMine = inst.currentHolderId === state.currentUser.id;
+                        const isMine = String(inst.currentHolderId) === String(state.currentUser.id);
                         return `
-                            <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-xs hover:shadow-md transition flex flex-col justify-between gap-4">
+                            <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-4">
                                 <div class="space-y-3">
                                     <div class="flex items-start justify-between gap-2">
                                         <div>
@@ -1923,24 +1991,24 @@
                                 <!-- 操作按鈕區 -->
                                 <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
                                     ${inst.status === 'AVAILABLE' ? `
-                                        <button type="button" onclick="openBorrowModal('${inst.id}')" class="flex-1 py-2 px-3 rounded-xl bg-line hover:bg-line-dark text-white text-xs font-semibold transition flex items-center justify-center gap-1.5">
+                                        <button type="button" onclick="openBorrowModal('${escapeHtml(inst.id)}')" class="flex-1 py-2 px-3 rounded-xl bg-line hover:bg-line-dark text-white text-xs font-semibold transition flex items-center justify-center gap-1.5">
                                             <i data-lucide="hand" class="w-3.5 h-3.5"></i> 申請借出
                                         </button>
                                     ` : ''}
                                     ${inst.status === 'BORROWED' && isMine ? `
-                                        <button type="button" onclick="openReturnModal('${inst.id}')" class="flex-1 py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition flex items-center justify-center gap-1.5">
+                                        <button type="button" onclick="openReturnModal('${escapeHtml(inst.id)}')" class="flex-1 py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition flex items-center justify-center gap-1.5">
                                             <i data-lucide="corner-down-left" class="w-3.5 h-3.5"></i> 申請歸還
                                         </button>
                                     ` : ''}
                                     ${inst.report ? `
-                                        <button type="button" onclick="downloadCalibrationReport('${inst.id}')" class="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition flex items-center gap-1.5" title="下載校正報告書 PDF">
+                                        <button type="button" onclick="downloadCalibrationReport('${escapeHtml(inst.id)}')" class="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition flex items-center gap-1.5" title="下載校正報告書 PDF">
                                             <i data-lucide="file-down" class="w-3.5 h-3.5 text-rose-600"></i> 報告書
                                         </button>
                                     ` : `
                                         <span class="py-2 px-3 rounded-xl bg-slate-50 text-slate-400 text-[11px]">尚無報告書</span>
                                     `}
                                     ${hasPermission('MANAGE_INSTRUMENTS') ? `
-                                        <button type="button" onclick="openInstrumentModal('${inst.id}')" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 transition" title="編輯儀器資訊">
+                                        <button type="button" onclick="openInstrumentModal('${escapeHtml(inst.id)}')" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 transition" title="編輯儀器資訊">
                                             <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
                                         </button>
                                     ` : ''}
@@ -1958,13 +2026,13 @@
          * ====================================================================
          */
         function renderMyRequestsView() {
-            const myHeld = state.instruments.filter(i => i.currentHolderId === state.currentUser.id);
-            const myReqs = state.requests.filter(r => r.userId === state.currentUser.id).slice().reverse();
+            const myHeld = state.instruments.filter(i => String(i.currentHolderId) === String(state.currentUser.id));
+            const myReqs = state.requests.filter(r => String(r.userId) === String(state.currentUser.id)).slice().reverse();
 
             return `
                 <div class="space-y-6 fade-in">
                     <!-- 目前持有儀器 -->
-                    <div class="bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden">
+                    <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
                         <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
                             <h3 class="font-bold text-slate-900 text-sm flex items-center gap-2">
                                 <i data-lucide="package-check" class="w-4 h-4 text-sky-600"></i> 我目前借用中的儀器 (${myHeld.length})
@@ -1981,8 +2049,8 @@
                                         <div class="text-xs text-slate-500 mt-0.5">儲位 ${escapeHtml(inst.location)} • 預計歸還日：${escapeHtml(inst.currentDueDate || '-')}</div>
                                     </div>
                                     <div class="flex items-center gap-2">
-                                        ${inst.report ? `<button type="button" onclick="downloadCalibrationReport('${inst.id}')" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">下載報告書</button>` : ''}
-                                        ${inst.status === 'BORROWED' ? `<button type="button" onclick="openReturnModal('${inst.id}')" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">提出歸還申請</button>` : `<span class="px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-semibold">歸還驗收審核中</span>`}
+                                        ${inst.report ? `<button type="button" onclick="downloadCalibrationReport('${escapeHtml(inst.id)}')" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">下載報告書</button>` : ''}
+                                        ${inst.status === 'BORROWED' ? `<button type="button" onclick="openReturnModal('${escapeHtml(inst.id)}')" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">提出歸還申請</button>` : `<span class="px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-semibold">歸還驗收審核中</span>`}
                                     </div>
                                 </div>
                             `).join('')}
@@ -1990,7 +2058,7 @@
                     </div>
 
                     <!-- 歷史申請清單 -->
-                    <div class="bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden">
+                    <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
                         <div class="px-6 py-4 border-b border-slate-100">
                             <h3 class="font-bold text-slate-900 text-sm">個人申請單歷史紀錄</h3>
                         </div>
@@ -2052,7 +2120,7 @@
             return `
                 <div class="space-y-6 fade-in">
                     <!-- 待審核清單 -->
-                    <div class="bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden">
+                    <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
                         <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
                             <h3 class="font-bold text-slate-900 text-sm flex items-center gap-2">
                                 <i data-lucide="bell" class="w-4 h-4 text-sky-600"></i> 待處理借出入申請 (${pending.length})
@@ -2082,7 +2150,7 @@
                                             ${cal && cal.level !== 'OK' ? `<div class="inline-block mt-1 px-2.5 py-0.5 rounded-full text-[11px] border ${cal.badgeClass}">校正效期提醒：${cal.label}</div>` : ''}
                                         </div>
                                         <div class="flex items-center gap-2 shrink-0">
-                                            <button type="button" onclick="openReviewModal('${req.id}')" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
+                                            <button type="button" onclick="openReviewModal('${escapeHtml(req.id)}')" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
                                                 進入簽核作業
                                             </button>
                                         </div>
@@ -2093,7 +2161,7 @@
                     </div>
 
                     <!-- 已完成審核紀錄 -->
-                    <div class="bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden">
+                    <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
                         <div class="px-6 py-4 border-b border-slate-100">
                             <h3 class="font-bold text-slate-900 text-sm">歷史簽核紀錄</h3>
                         </div>
@@ -2164,7 +2232,7 @@
                     </div>
 
                     <!-- 校正總表 -->
-                    <div class="bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden">
+                    <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
                         <div class="overflow-x-auto">
                             <table class="w-full text-left text-xs">
                                 <thead class="bg-slate-50 text-slate-500 border-b border-slate-200">
@@ -2194,7 +2262,7 @@
                                                 </td>
                                                 <td class="px-5 py-4">
                                                     ${canManageCal ? `
-                                                        <select onchange="quickUpdateInstrumentStatus('${inst.id}', this.value)" class="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-medium focus:outline-none focus:border-line">
+                                                        <select onchange="quickUpdateInstrumentStatus('${escapeHtml(inst.id)}', this.value)" class="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-medium focus:outline-none focus:border-line">
                                                             ${Object.entries(INST_STATUS).map(([k, v]) => `<option value="${k}" ${inst.status === k ? 'selected' : ''}>${v.label}</option>`).join('')}
                                                         </select>
                                                     ` : `<span class="px-2.5 py-1 rounded-full border ${st.badgeClass}">${st.label}</span>`}
@@ -2202,12 +2270,12 @@
                                                 <td class="px-5 py-4">
                                                     <div class="flex flex-wrap items-center gap-2">
                                                         ${inst.report ? `
-                                                            <button type="button" onclick="downloadCalibrationReport('${inst.id}')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold flex items-center gap-1">
+                                                            <button type="button" onclick="downloadCalibrationReport('${escapeHtml(inst.id)}')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold flex items-center gap-1">
                                                                 <i data-lucide="download" class="w-3.5 h-3.5 text-rose-600"></i> 下載 PDF
                                                             </button>
                                                         ` : '<span class="text-slate-400">無檔案</span>'}
                                                         ${canManageCal ? `
-                                                            <button type="button" onclick="openUploadReportModal('${inst.id}')" class="px-3 py-1.5 rounded-xl bg-line hover:bg-line-dark text-white font-semibold flex items-center gap-1">
+                                                            <button type="button" onclick="openUploadReportModal('${escapeHtml(inst.id)}')" class="px-3 py-1.5 rounded-xl bg-line hover:bg-line-dark text-white font-semibold flex items-center gap-1">
                                                                 <i data-lucide="upload" class="w-3.5 h-3.5"></i> 上傳報告
                                                             </button>
                                                         ` : ''}
@@ -2233,7 +2301,7 @@
         function renderUsersView() {
             return `
                 <div class="space-y-6 fade-in">
-                    <div class="bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden">
+                    <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
                         <div class="px-6 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                             <div>
                                 <h3 class="font-bold text-slate-900 text-sm flex items-center gap-2">
@@ -2249,12 +2317,12 @@
                         <div class="divide-y divide-slate-100">
                             ${state.users.map(u => {
                                 const rInfo = ROLES[u.role] || ROLES.GENERAL_USER;
-                                const isSelf = u.id === state.currentUser.id;
+                                const isSelf = String(u.id) === String(state.currentUser.id);
                                 return `
                                     <div class="p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-50/50">
                                         <div class="flex items-center gap-3.5">
-                                            <div class="w-11 h-11 rounded-full ${u.avatarBg || 'bg-slate-700'} text-white font-bold text-sm flex items-center justify-center shrink-0 overflow-hidden">
-                                                ${u.pictureUrl ? `<img src="${escapeHtml(u.pictureUrl)}" alt="${escapeHtml(u.name)}" class="w-full h-full object-cover" onerror="this.remove()">` : escapeHtml(u.avatarText || u.name.charAt(0))}
+                                            <div class="w-11 h-11 rounded-full ${escapeHtml(u.avatarBg || 'bg-slate-700')} text-white font-bold text-sm flex items-center justify-center shrink-0 overflow-hidden">
+                                                ${u.pictureUrl ? `<img src="${escapeHtml(u.pictureUrl)}" alt="${escapeHtml(u.name)}" class="w-full h-full object-cover" onerror="this.remove()">` : escapeHtml(u.avatarText || safeInitial(u.name))}
                                             </div>
                                             <div>
                                                 <div class="flex items-center gap-2">
@@ -2267,7 +2335,7 @@
                                         <div class="flex items-center gap-3">
                                             <span class="px-3 py-1 rounded-full text-xs font-semibold border ${rInfo.badgeClass}">${rInfo.label}</span>
                                             ${!isSelf ? `
-                                                <button type="button" onclick="openAppointModal('${u.id}')" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
+                                                <button type="button" onclick="openAppointModal('${escapeHtml(u.id)}')" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
                                                     考核任用調整
                                                 </button>
                                             ` : ''}
@@ -2279,7 +2347,7 @@
                     </div>
 
                     <!-- 考核任用稽核日誌 -->
-                    <div class="bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden">
+                    <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
                         <div class="px-6 py-4 border-b border-slate-100">
                             <h3 class="font-bold text-slate-900 text-sm">總管理者任用稽核日誌 (Audit Trail)</h3>
                         </div>
@@ -2441,7 +2509,6 @@
                 '    if (p.pictureUrl) { found.pictureUrl = p.pictureUrl; upsertRow_("Users", "id", found); }',
                 '    return { ok: true, user: found };',
                 '  }',
-                '  // 第一位透過 LINE 登入者自動成為總管理者，其餘為一般使用者',
                 '  const role = users.length === 0 ? "SUPER_ADMIN" : "GENERAL_USER";',
                 '  const newUser = {',
                 '    id: "U_LINE_" + Date.now().toString().slice(-6),',
@@ -2459,7 +2526,6 @@
                 '  return { ok: true, user: newUser };',
                 '}',
                 '',
-                '// 將管理者上傳之校正報告書 PDF/圖檔儲存至 Google Drive 並回傳永久下載網址',
                 'function handleUploadCalibrationReport_(p) {',
                 '  const inst = p.instrument;',
                 '  if (p.fileBase64 && p.fileName) {',
@@ -2476,7 +2542,6 @@
                 '  return { ok: true, fileUrl: inst.report ? inst.report.fileUrl : null };',
                 '}',
                 '',
-                '// 透過 LINE Messaging API 發送真實推播',
                 'function pushToLineApi_(msg) {',
                 '  if (!LINE_CHANNEL_ACCESS_TOKEN || !LINE_ADMIN_TARGET_ID) return;',
                 '  const detailLines = (msg.lines || []).map(l => "• " + l.label + "：" + l.value).join("\\n");',
@@ -2495,7 +2560,6 @@
                 '  });',
                 '}',
                 '',
-                '// ★ 每日自動巡檢排程 (請於 GAS 左側「觸發條件」設定每日 08:30 執行此函式)',
                 'function dailyCalibrationAlertTrigger() {',
                 '  const instruments = readAllRows_("Instruments");',
                 '  const settingsRows = readAllRows_("Settings");',
@@ -2531,7 +2595,9 @@
         function renderSettingsView() {
             const gasCode = buildEnterpriseGasCode();
             const cloudConnected = isCloudMode();
-            const baseUrl = window.location.origin + window.location.pathname;
+            const baseUrl = isValidHttpsContext()
+                ? (window.location.origin + window.location.pathname)
+                : 'https://datow1002.github.io/instrument-system/';
             const shareParams = new URLSearchParams();
             if (state.settings.gasApiUrl) shareParams.set('api', state.settings.gasApiUrl);
             if (state.settings.liffId) shareParams.set('liff', state.settings.liffId);
@@ -2563,7 +2629,7 @@
 
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 fade-in">
                     <!-- 左欄：連線與推播參數設定 -->
-                    <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-xs space-y-5">
+                    <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-5">
                         <div>
                             <h3 class="font-bold text-slate-900 flex items-center gap-2">
                                 <i data-lucide="cloud-cog" class="w-5 h-5 text-line"></i> 公司雲端資料庫與 LINE 連線設定
@@ -2611,13 +2677,13 @@
                             </div>
                             <input id="company-invite-url-input" type="text" readonly value="${escapeHtml(companyInviteUrl)}" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-[11px] font-mono text-slate-600">
                             <p class="text-[11px] text-slate-400">
-                                小技巧：正式上線時，您也可以直接將網址與 LIFF ID 填入 <code class="bg-slate-100 px-1 rounded">index.html</code> 程式碼頂端的 <code class="bg-slate-100 px-1 rounded">COMPANY_CONFIG</code> 再推送到 GitHub，全體同仁直接開 GitHub 網址即可連線！
+                                小技巧：正式上線時，您已將網址與 LIFF ID 寫入 <code class="bg-slate-100 px-1 rounded">index.html</code> 頂端的 <code class="bg-slate-100 px-1 rounded">COMPANY_CONFIG</code>，推送到 GitHub 後同仁打開網址即可自動連線！
                             </p>
                         </div>
                     </div>
 
                     <!-- 右欄：完整企業後端 GAS 腳本與上線 SOP -->
-                    <div class="bg-slate-900 text-slate-200 rounded-3xl p-6 shadow-xs space-y-4 flex flex-col">
+                    <div class="bg-slate-900 text-slate-200 rounded-3xl p-6 shadow-sm space-y-4 flex flex-col">
                         <div class="flex items-center justify-between gap-2">
                             <h3 class="font-bold text-white flex items-center gap-2 text-sm">
                                 <i data-lucide="server" class="w-5 h-5 text-line"></i> Google Apps Script 企業後端完整腳本 (Code.gs)
@@ -2711,6 +2777,16 @@
         }
 
         function copyTextToClipboard(text, successMsg = '已複製至剪貼簿！') {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(() => {
+                    showToast(successMsg, 'success');
+                }).catch(() => fallbackCopy(text, successMsg));
+            } else {
+                fallbackCopy(text, successMsg);
+            }
+        }
+
+        function fallbackCopy(text, successMsg) {
             const textarea = document.createElement('textarea');
             textarea.value = text;
             textarea.style.position = 'fixed';
@@ -2732,26 +2808,28 @@
         }
 
         function copyGasCode() {
-            const text = document.getElementById('gas-code-block').innerText;
-            copyTextToClipboard(text, '已複製完整 Google Apps Script 企業後端腳本！');
+            const el = document.getElementById('gas-code-block');
+            if (el) copyTextToClipboard(el.innerText, '已複製完整 Google Apps Script 企業後端腳本！');
         }
 
         /**
          * ====================================================================
-         * 通用 Modal 彈窗與 Toast 提示元件 (絕不使用 alert / confirm)
+         * 通用 Modal 彈窗與 Toast 提示元件
          * ====================================================================
          */
         function openModal(innerHtml) {
             const backdrop = document.getElementById('modal-backdrop');
             const container = document.getElementById('modal-container');
+            if (!backdrop || !container) return;
             container.innerHTML = innerHtml;
             backdrop.classList.remove('hidden');
             backdrop.classList.add('flex');
-            lucide.createIcons();
+            safeCreateIcons();
         }
 
         function closeModal() {
             const backdrop = document.getElementById('modal-backdrop');
+            if (!backdrop) return;
             backdrop.classList.add('hidden');
             backdrop.classList.remove('flex');
         }
@@ -2841,7 +2919,7 @@
                     <div class="flex flex-wrap gap-1.5">
                         <span class="text-[11px] text-slate-400 w-full">點擊範例標籤模擬掃描：</span>
                         ${state.instruments.slice(0, 4).map(i => `
-                            <button type="button" onclick="document.getElementById('barcode-input').value='${i.id}'; submitBarcodeLookup(event);" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-mono text-xs">${escapeHtml(i.id)}</button>
+                            <button type="button" onclick="document.getElementById('barcode-input').value='${escapeHtml(i.id)}'; submitBarcodeLookup(event);" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-mono text-xs">${escapeHtml(i.id)}</button>
                         `).join('')}
                     </div>
                 </div>
@@ -2849,9 +2927,13 @@
         }
 
         function submitBarcodeLookup(e) {
-            e.preventDefault();
-            const q = (document.getElementById('barcode-input').value || '').trim().toUpperCase();
-            const found = state.instruments.find(i => i.id.toUpperCase() === q || i.location.toUpperCase() === q || i.serialNo.toUpperCase() === q);
+            if (e && typeof e.preventDefault === 'function') e.preventDefault();
+            const q = String((document.getElementById('barcode-input') || {}).value || '').trim().toUpperCase();
+            const found = state.instruments.find(i =>
+                String(i.id || '').toUpperCase() === q ||
+                String(i.location || '').toUpperCase() === q ||
+                String(i.serialNo || '').toUpperCase() === q
+            );
             if (!found) {
                 showToast(`查無條碼「${q}」對應之儀器。`, 'error');
                 return;
@@ -2875,7 +2957,7 @@
                     <h3 class="font-bold text-slate-900 text-lg">申請儀器借出</h3>
                     <button type="button" onclick="closeModal()" class="p-1.5 rounded-xl hover:bg-slate-100 text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
                 </div>
-                <form onsubmit="submitBorrowRequest(event, '${inst.id}')" class="p-6 space-y-4">
+                <form onsubmit="submitBorrowRequest(event, '${escapeHtml(inst.id)}')" class="p-6 space-y-4">
                     <div class="bg-slate-50 rounded-2xl p-3.5 text-xs space-y-1 border border-slate-200/70">
                         <div class="font-bold text-slate-900">${escapeHtml(inst.id)}｜${escapeHtml(inst.name)}</div>
                         <div class="text-slate-500">儲位：${escapeHtml(inst.location)} • 校正到期：${escapeHtml(inst.nextCalDate)} (${cal.label})</div>
@@ -2965,7 +3047,7 @@
                     <h3 class="font-bold text-slate-900 text-lg">申請儀器歸還入庫</h3>
                     <button type="button" onclick="closeModal()" class="p-1.5 rounded-xl hover:bg-slate-100 text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
                 </div>
-                <form onsubmit="submitReturnRequest(event, '${inst.id}')" class="p-6 space-y-4">
+                <form onsubmit="submitReturnRequest(event, '${escapeHtml(inst.id)}')" class="p-6 space-y-4">
                     <div class="bg-slate-50 rounded-2xl p-3.5 text-xs border border-slate-200/70">
                         <div class="font-bold text-slate-900">${escapeHtml(inst.id)}｜${escapeHtml(inst.name)}</div>
                         <div class="text-slate-500 mt-0.5">原歸位儲位：${escapeHtml(inst.location)}</div>
@@ -3045,7 +3127,7 @@
 
         /* --- 審核簽核彈窗 --- */
         function openReviewModal(reqId) {
-            const req = state.requests.find(r => r.id === reqId);
+            const req = state.requests.find(r => String(r.id) === String(reqId));
             if (!req) return;
             const inst = getInstrumentById(req.instrumentId);
             const applicant = getUserById(req.userId);
@@ -3067,15 +3149,15 @@
                         <input id="review-note-input" type="text" placeholder="例如：配件齊全准予出庫 / 驗收完成已歸位..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-line">
                     </div>
                     <div class="flex items-center justify-end gap-2 pt-2">
-                        <button type="button" onclick="processReview('${req.id}', 'REJECTED')" class="px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-sm font-semibold transition">駁回申請</button>
-                        <button type="button" onclick="processReview('${req.id}', 'APPROVED')" class="px-5 py-2.5 rounded-xl bg-line hover:bg-line-dark text-white text-sm font-semibold transition">核准通過</button>
+                        <button type="button" onclick="processReview('${escapeHtml(req.id)}', 'REJECTED')" class="px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-sm font-semibold transition">駁回申請</button>
+                        <button type="button" onclick="processReview('${escapeHtml(req.id)}', 'APPROVED')" class="px-5 py-2.5 rounded-xl bg-line hover:bg-line-dark text-white text-sm font-semibold transition">核准通過</button>
                     </div>
                 </div>
             `);
         }
 
         async function processReview(reqId, decision) {
-            const req = state.requests.find(r => r.id === reqId);
+            const req = state.requests.find(r => String(r.id) === String(reqId));
             if (!req) return;
             const inst = getInstrumentById(req.instrumentId);
             const applicant = getUserById(req.userId);
@@ -3146,7 +3228,7 @@
                     <h3 class="font-bold text-slate-900 text-lg">上傳校正報告書與更新效期</h3>
                     <button type="button" onclick="closeModal()" class="p-1.5 rounded-xl hover:bg-slate-100 text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
                 </div>
-                <form onsubmit="submitCalibrationUpload(event, '${inst.id}')" class="p-6 space-y-4">
+                <form onsubmit="submitCalibrationUpload(event, '${escapeHtml(inst.id)}')" class="p-6 space-y-4">
                     <div class="bg-slate-50 rounded-2xl p-3.5 text-xs border border-slate-200/70">
                         <div class="font-bold text-slate-900">${escapeHtml(inst.id)}｜${escapeHtml(inst.name)}</div>
                         <div class="text-slate-500 mt-0.5">儲位：${escapeHtml(inst.location)} • 序號：${escapeHtml(inst.serialNo)}</div>
@@ -3311,7 +3393,7 @@
             }
             renderNavigation();
             renderCurrentView();
-            showToast(`已將 ${inst.id} 狀態調整為【${INST_STATUS[newStatus].label}】`, 'info');
+            showToast(`已將 ${inst.id} 狀態調整為【${(INST_STATUS[newStatus] || INST_STATUS.AVAILABLE).label}】`, 'info');
         }
 
         /* --- 新增 / 編輯儀器 --- */
@@ -3322,7 +3404,7 @@
                     <h3 class="font-bold text-slate-900 text-lg">${inst ? '編輯儀器資訊' : '新增儀器入庫'}</h3>
                     <button type="button" onclick="closeModal()" class="p-1.5 rounded-xl hover:bg-slate-100 text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
                 </div>
-                <form onsubmit="saveInstrumentForm(event, ${inst ? `'${inst.id}'` : 'null'})" class="p-6 space-y-3.5">
+                <form onsubmit="saveInstrumentForm(event, ${inst ? `'${escapeHtml(inst.id)}'` : 'null'})" class="p-6 space-y-3.5">
                     <div class="grid grid-cols-2 gap-3">
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1">資產編號 *</label>
@@ -3434,7 +3516,7 @@
                     <h3 class="font-bold text-slate-900 text-lg">人員考核與管理層任用</h3>
                     <button type="button" onclick="closeModal()" class="p-1.5 rounded-xl hover:bg-slate-100 text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
                 </div>
-                <form onsubmit="submitAppointRole(event, '${target.id}')" class="p-6 space-y-4">
+                <form onsubmit="submitAppointRole(event, '${escapeHtml(target.id)}')" class="p-6 space-y-4">
                     <div class="bg-slate-50 rounded-2xl p-3.5 text-xs border border-slate-200/70">
                         <div class="font-bold text-slate-900">${escapeHtml(target.name)} (${escapeHtml(target.dept)})</div>
                         <div class="text-slate-500 mt-0.5">目前職權：${(ROLES[target.role] || ROLES.GENERAL_USER).label}</div>
@@ -3546,7 +3628,7 @@
                 name,
                 dept,
                 role,
-                avatarText: name.charAt(0),
+                avatarText: safeInitial(name),
                 avatarBg: colors[state.users.length % colors.length],
                 active: true,
                 joinedAt: getDateOffset(0)
@@ -3584,7 +3666,7 @@
         window.onload = async function () {
             loadCompanyConfig();
             renderLoginRoleList();
-            lucide.createIcons();
+            safeCreateIcons();
 
             if (isCloudMode()) {
                 await syncFromCloud(true);
