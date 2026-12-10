@@ -885,6 +885,63 @@
             return Boolean(getInstrumentBorrowLockReason(inst));
         }
 
+        function renderLockedInstrumentsBox(compact = false) {
+            const lockedList = getActiveInstruments().filter(inst => isInstrumentBorrowLocked(inst));
+            const statusOrder = { CALIBRATING: 0, DISABLED: 1, BORROWED: 2, PENDING_RETURN: 3, PENDING_BORROW: 4 };
+            lockedList.sort((a, b) => (statusOrder[a.status] ?? 9) - (statusOrder[b.status] ?? 9));
+
+            const inner = lockedList.length === 0
+                ? `<div class="py-4 text-center text-xs text-slate-400">目前無送校、維修或不在庫儀器</div>`
+                : lockedList.map(inst => {
+                    const st = INST_STATUS[inst.status] || { label: inst.status, badgeClass: 'bg-slate-100 text-slate-600 border-slate-200', dot: 'bg-slate-400' };
+                    const holder = inst.currentHolderId ? getUserById(inst.currentHolderId) : null;
+                    const holderInfo = (inst.status === 'BORROWED' || inst.status === 'PENDING_RETURN') && (holder || inst.currentHolderId)
+                        ? `借用：${escapeHtml(holder ? holder.name : inst.currentHolderId)}${inst.currentDueDate ? `｜預計 ${escapeHtml(inst.currentDueDate)}` : ''}`
+                        : (inst.status === 'CALIBRATING' ? '送校作業中・鎖定不外借' : (inst.status === 'DISABLED' ? '停用／維修中・鎖定不外借' : '流程審核中・暫不外借'));
+                    return `
+                        <div class="flex items-center justify-between gap-2 ${compact ? 'p-2 rounded-xl bg-slate-50 border border-slate-100' : 'p-2.5 rounded-xl bg-slate-50 border border-slate-100'}">
+                            <div class="min-w-0">
+                                <div class="text-xs font-bold text-slate-800 truncate">${escapeHtml(inst.name)}</div>
+                                <div class="text-[10px] text-slate-500 font-mono truncate">${escapeHtml(inst.id)} • ${holderInfo}</div>
+                            </div>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 flex items-center gap-1 ${st.badgeClass}">
+                                <span class="w-1.5 h-1.5 rounded-full ${st.dot}"></span>${escapeHtml(st.label)}
+                            </span>
+                        </div>
+                    `;
+                }).join('');
+
+            if (compact) {
+                return `
+                    <div class="bg-white rounded-2xl border border-slate-200/80 overflow-hidden">
+                        <div class="px-3.5 py-2.5 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
+                            <span class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                                <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-500"></i> 送校／維修／不在庫儀器 (${lockedList.length})
+                            </span>
+                            <span class="text-[10px] text-slate-400">鎖定不可外借</span>
+                        </div>
+                        <div class="p-2.5 space-y-1.5 max-h-40 overflow-y-auto">
+                            ${inner}
+                        </div>
+                    </div>
+                `;
+            }
+
+            return `
+                <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+                        <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                            <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-500"></i> 送校／維修／不在庫儀器 (${lockedList.length})
+                        </span>
+                        <span class="text-[10px] text-slate-400">鎖定不可外借</span>
+                    </div>
+                    <div class="p-3 space-y-2 max-h-56 overflow-y-auto">
+                        ${inner}
+                    </div>
+                </div>
+            `;
+        }
+
         function checkRangeAvailability(instId, startDate, endDate, requestedQty = 1, excludeReqId = null) {
             const inst = getInstrumentById(instId);
             const totalQty = getInstTotalQty(inst);
@@ -2512,6 +2569,8 @@
                                         `).join('')}
                                     </div>
                                 </div>
+                            
+                                ${renderLockedInstrumentsBox(true)}
                             </div>
                         </div>
                     </div>
@@ -3702,6 +3761,8 @@
                                 `).join('')}
                             </div>
                         </div>
+
+                        ${renderLockedInstrumentsBox(false)}
                     </div>
                 </div>
             `;
