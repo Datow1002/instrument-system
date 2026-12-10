@@ -8,10 +8,10 @@
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/png" href="icon-512.png">
     <link rel="apple-touch-icon" href="icon-512.png">
-    <meta name="theme-color" content="#0f172a">
+    <meta name="theme-color" content="#ffffff">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="孟義儀器">
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com/3.4.17"></script>
@@ -58,9 +58,26 @@
             from { opacity: 0; transform: translateY(6px); }
             to { opacity: 1; transform: translateY(0); }
         }
-        /* 避免行動裝置橫向溢出 */
+        /* 避免行動裝置橫向溢出與支援 PWA 安全區域 */
         html, body {
             overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .safe-pt {
+            padding-top: env(safe-area-inset-top);
+        }
+        .safe-pb {
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+        @media (max-width: 767px) {
+            input, select, textarea {
+                font-size: 16px !important;
+            }
+            #modal-container > div:not(:first-child),
+            #modal-container > form {
+                overflow-y: auto;
+                -webkit-overflow-scrolling: touch;
+            }
         }
     </style>
 </head>
@@ -188,8 +205,8 @@
 
         <!-- 手機版側邊抽屜選單 -->
         <div id="mobile-drawer-overlay" onclick="toggleMobileDrawer(false)" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 hidden md:hidden"></div>
-        <aside id="mobile-drawer" class="fixed top-0 left-0 bottom-0 w-72 bg-slate-900 text-slate-200 z-50 transform -translate-x-full transition-transform duration-200 flex flex-col md:hidden">
-            <div class="h-16 px-5 flex items-center justify-between border-b border-slate-800">
+        <aside id="mobile-drawer" class="fixed top-0 left-0 bottom-0 w-72 bg-slate-900 text-slate-200 z-50 transform -translate-x-full transition-transform duration-200 flex flex-col md:hidden safe-pt safe-pb">
+            <div class="h-16 px-5 flex items-center justify-between border-b border-slate-800 shrink-0">
                 <div class="flex items-center gap-2.5">
                     <div class="w-8 h-8 rounded-xl bg-line/15 flex items-center justify-center text-line">
                         <i data-lucide="cpu" class="w-5 h-5"></i>
@@ -201,7 +218,22 @@
                 </button>
             </div>
             <nav id="mobile-nav" class="flex-1 p-4 space-y-1.5 overflow-y-auto"></nav>
-            <div class="p-4 border-t border-slate-800 text-[11px] text-slate-400 flex items-center justify-between">
+            <div class="px-4 py-3 border-t border-slate-800 space-y-2.5 shrink-0">
+                <div id="mobile-super-admin-preview-wrap" class="hidden">
+                    <label class="block text-[10px] font-semibold text-slate-400 mb-1">總管理者預覽視角</label>
+                    <select id="mobile-super-admin-role-preview" onchange="setSuperAdminPreviewRole(this.value); toggleMobileDrawer(false);" class="w-full px-3 py-2 rounded-xl border border-slate-700 bg-slate-800 text-slate-100 text-xs font-semibold focus:outline-none">
+                        <option value="">視角：總管理者</option>
+                        <option value="INSTRUMENT_ADMIN">預覽：儀器管理者</option>
+                        <option value="CALIBRATION_ADMIN">預覽：校正管理員</option>
+                        <option value="GENERAL_USER">預覽：一般使用者</option>
+                    </select>
+                </div>
+                <button type="button" onclick="toggleMobileDrawer(false); openFontSizeModal();" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-semibold flex items-center justify-between transition">
+                    <span class="flex items-center gap-2"><i data-lucide="type" class="w-4 h-4 text-line"></i> 畫面字型大小</span>
+                    <span id="mobile-font-size-badge" class="px-2 py-0.5 rounded-lg bg-slate-700 text-slate-200 text-[11px]">標準</span>
+                </button>
+            </div>
+            <div class="p-4 border-t border-slate-800 text-[11px] text-slate-400 flex items-center justify-between shrink-0">
                 <span>孟義工程有限公司</span>
                 <span class="px-2 py-0.5 rounded-full bg-line/15 text-line font-semibold">正式版 v4.0</span>
             </div>
@@ -209,56 +241,64 @@
 
         <!-- 右側主內容區 -->
         <div class="flex-1 flex flex-col min-w-0">
-            <!-- 頂部工具列 -->
-            <header class="h-16 bg-white border-b border-slate-200 px-4 lg:px-8 flex items-center justify-between sticky top-0 z-30">
-                <div class="flex items-center gap-3 min-w-0">
-                    <button type="button" onclick="toggleMobileDrawer(true)" class="md:hidden p-2 rounded-xl text-slate-600 hover:bg-slate-100">
-                        <i data-lucide="menu" class="w-5 h-5"></i>
-                    </button>
-                    <h2 id="page-title" class="text-lg font-bold text-slate-900 truncate">總覽儀表板</h2>
-                </div>
-
-                <div class="flex items-center gap-2 sm:gap-3">
-                    <!-- 雲端同步狀態與立即重新整理鈕 -->
-                    <button id="btn-cloud-sync-status" type="button" onclick="handleHeaderSyncClick()" title="點擊重新同步雲端資料或設定企業雲端" class="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition flex items-center gap-1.5 text-xs font-semibold">
-                        <span id="cloud-status-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
-                        <span id="cloud-status-label" class="hidden md:inline">企業雲端已連線</span>
-                        <i id="cloud-sync-icon" data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-                    </button>
-
-                    <!-- 掃描條碼快捷鈕 -->
-                    <button type="button" onclick="openScannerModal()" title="掃描儀器條碼 / QR Code" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition flex items-center gap-1.5 text-xs font-medium">
-                        <i data-lucide="scan-line" class="w-4 h-4"></i>
-                        <span class="hidden sm:inline">條碼快查</span>
-                    </button>
-
-                    <!-- LINE Bot 推播抽屜按鈕 (僅管理層可見，一般使用者完全隱藏) -->
-                    <button id="btn-header-line-bot" type="button" onclick="toggleLineDrawer(true)" class="hidden relative p-2.5 rounded-xl bg-line/10 hover:bg-line/20 text-line-dark transition flex items-center gap-1.5 text-xs font-semibold border border-line/25">
-                        <i data-lucide="message-square-dot" class="w-4 h-4"></i>
-                        <span class="hidden sm:inline">LINE Bot 推播</span>
-                        <span id="line-unread-badge" class="hidden absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center shadow">0</span>
-                    </button>
-
-                    <!-- 總管理者專屬：切換預覽其他階層視角 (僅真實總管理者可見) -->
-                    <div id="super-admin-preview-wrap" class="hidden items-center">
-                        <select id="super-admin-role-preview" onchange="setSuperAdminPreviewRole(this.value)" title="總管理者切換預覽其他角色畫面" class="px-2.5 py-2 rounded-xl border border-purple-200 bg-purple-50 text-purple-800 text-xs font-semibold focus:outline-none focus:border-purple-400 cursor-pointer">
-                            <option value="">視角：總管理者</option>
-                            <option value="INSTRUMENT_ADMIN">預覽：儀器管理者</option>
-                            <option value="CALIBRATION_ADMIN">預覽：校正管理員</option>
-                            <option value="GENERAL_USER">預覽：一般使用者</option>
-                        </select>
+            <!-- 頂部工具列 (支援 iOS 瀏海安全區與手機簡潔排版) -->
+            <header class="bg-white border-b border-slate-200 px-3 sm:px-4 lg:px-8 sticky top-0 z-30 safe-pt">
+                <div class="h-14 sm:h-16 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+                        <button type="button" onclick="toggleMobileDrawer(true)" class="md:hidden p-2 -ml-1 rounded-xl text-slate-600 hover:bg-slate-100 shrink-0" aria-label="開啟選單">
+                            <i data-lucide="menu" class="w-5 h-5"></i>
+                        </button>
+                        <h2 id="page-title" class="text-base sm:text-lg font-bold text-slate-900 truncate">總覽儀表板</h2>
                     </div>
 
-                    <!-- 使用者資訊與登出 -->
-                    <div class="flex items-center gap-2.5 pl-2 border-l border-slate-200">
-                        <div id="header-user-avatar" class="w-9 h-9 rounded-full bg-slate-900 text-white font-bold text-xs flex items-center justify-center shrink-0"></div>
-                        <div class="hidden sm:block leading-tight">
-                            <div id="header-user-name" class="text-sm font-semibold text-slate-900"></div>
-                            <div id="header-user-role" class="text-[11px] font-medium"></div>
-                        </div>
-                        <button type="button" onclick="logout()" title="登出系統" class="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
-                            <i data-lucide="log-out" class="w-4 h-4"></i>
+                    <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+                        <!-- 雲端同步狀態與立即重新整理鈕 -->
+                        <button id="btn-cloud-sync-status" type="button" onclick="handleHeaderSyncClick()" title="點擊重新同步雲端資料或設定企業雲端" class="p-2 sm:px-2.5 sm:py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition flex items-center gap-1.5 text-xs font-semibold">
+                            <span id="cloud-status-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+                            <span id="cloud-status-label" class="hidden md:inline">企業雲端已連線</span>
+                            <i id="cloud-sync-icon" data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
                         </button>
+
+                        <!-- 掃描條碼快捷鈕 -->
+                        <button type="button" onclick="openScannerModal()" title="掃描儀器條碼 / QR Code" class="p-2 sm:p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition flex items-center gap-1.5 text-xs font-medium">
+                            <i data-lucide="scan-line" class="w-4 h-4"></i>
+                            <span class="hidden sm:inline">條碼快查</span>
+                        </button>
+
+                        <!-- 自訂字型大小快捷鈕 -->
+                        <button id="btn-font-size" type="button" onclick="openFontSizeModal()" title="調整畫面字型大小" class="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition flex items-center gap-1 text-xs font-bold">
+                            <span>Aa</span>
+                            <span id="header-font-size-label" class="hidden lg:inline font-semibold text-[11px] text-slate-500">標準</span>
+                        </button>
+
+                        <!-- LINE Bot 推播抽屜按鈕 (僅管理層可見，一般使用者完全隱藏) -->
+                        <button id="btn-header-line-bot" type="button" onclick="toggleLineDrawer(true)" class="hidden relative p-2 sm:p-2.5 rounded-xl bg-line/10 hover:bg-line/20 text-line-dark transition flex items-center gap-1.5 text-xs font-semibold border border-line/25">
+                            <i data-lucide="message-square-dot" class="w-4 h-4"></i>
+                            <span class="hidden sm:inline">LINE Bot 推播</span>
+                            <span id="line-unread-badge" class="hidden absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center shadow">0</span>
+                        </button>
+
+                        <!-- 總管理者專屬：切換預覽其他階層視角 (桌面顯示，手機收進左側抽屜) -->
+                        <div id="super-admin-preview-wrap" class="hidden max-sm:hidden items-center">
+                            <select id="super-admin-role-preview" onchange="setSuperAdminPreviewRole(this.value)" title="總管理者切換預覽其他角色畫面" class="px-2.5 py-2 rounded-xl border border-purple-200 bg-purple-50 text-purple-800 text-xs font-semibold focus:outline-none focus:border-purple-400 cursor-pointer">
+                                <option value="">視角：總管理者</option>
+                                <option value="INSTRUMENT_ADMIN">預覽：儀器管理者</option>
+                                <option value="CALIBRATION_ADMIN">預覽：校正管理員</option>
+                                <option value="GENERAL_USER">預覽：一般使用者</option>
+                            </select>
+                        </div>
+
+                        <!-- 使用者資訊與登出 -->
+                        <div class="flex items-center gap-1.5 sm:gap-2.5 pl-1.5 sm:pl-2 border-l border-slate-200">
+                            <div id="header-user-avatar" class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-slate-900 text-white font-bold text-xs flex items-center justify-center shrink-0"></div>
+                            <div class="hidden sm:block leading-tight">
+                                <div id="header-user-name" class="text-sm font-semibold text-slate-900"></div>
+                                <div id="header-user-role" class="text-[11px] font-medium"></div>
+                            </div>
+                            <button type="button" onclick="logout()" title="登出系統" class="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
+                                <i data-lucide="log-out" class="w-4 h-4"></i>
+                            </button>
+                        </div>
                     </div>
                 </div>
             </header>
@@ -275,13 +315,13 @@
             </div>
 
             <!-- 動態內容區 -->
-            <main id="main-content" class="flex-1 p-4 lg:p-8 max-w-7xl w-full mx-auto space-y-6 pb-24 md:pb-10">
+            <main id="main-content" class="flex-1 p-3 sm:p-4 lg:p-8 max-w-7xl w-full mx-auto space-y-5 sm:space-y-6 pb-28 md:pb-10">
                 <!-- 由 JS 渲染各功能視圖 -->
             </main>
         </div>
 
-        <!-- 手機版底部快捷列 -->
-        <nav id="mobile-bottom-bar" class="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 px-2 py-1.5 flex items-center justify-around z-30 shadow-[0_-4px_12px_rgba(0,0,0,0.04)]">
+        <!-- 手機版底部快捷列 (支援 iPhone 底部安全區) -->
+        <nav id="mobile-bottom-bar" class="md:hidden fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] flex items-center justify-around z-30 shadow-[0_-4px_12px_rgba(0,0,0,0.06)]">
             <!-- 由 JS 依權限填入最常用 4 個頁籤 -->
         </nav>
     </div>
@@ -331,7 +371,7 @@
     </div>
 
     <!-- 多樣儀器勾選浮動送出列 (勾選 1 台以上自動顯示) -->
-    <div id="multi-select-floating-bar" class="hidden fixed bottom-16 md:bottom-5 left-1/2 -translate-x-1/2 z-40 w-[94%] max-w-2xl bg-slate-900 text-white rounded-2xl shadow-2xl border border-slate-700 px-4 py-3 flex items-center justify-between gap-3 fade-in">
+    <div id="multi-select-floating-bar" class="hidden fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] md:bottom-5 left-1/2 -translate-x-1/2 z-40 w-[94%] max-w-2xl bg-slate-900 text-white rounded-2xl shadow-2xl border border-slate-700 px-4 py-3 flex items-center justify-between gap-3 fade-in">
         <div class="min-w-0">
             <div class="flex items-center gap-2">
                 <span class="px-2 py-0.5 rounded-full bg-purple-500 text-white text-[11px] font-bold" id="float-multi-count">已選 0 項</span>
@@ -348,14 +388,14 @@
     <!-- ===================================================================== -->
     <!-- 4. 通用互動式彈窗容器 (Modal) & Toast 提示                             -->
     <!-- ===================================================================== -->
-    <div id="modal-backdrop" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4 overflow-y-auto">
-        <div id="modal-container" class="bg-white rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden fade-in my-auto border border-slate-200">
+    <div id="modal-backdrop" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4 overflow-y-auto">
+        <div id="modal-container" class="bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl w-full max-w-lg max-h-[90dvh] flex flex-col overflow-hidden fade-in sm:my-auto border border-slate-200 safe-pb">
             <!-- 動態填入彈窗內容 -->
         </div>
     </div>
 
     <!-- Toast 通知容器 -->
-    <div id="toast-container" class="fixed bottom-20 md:bottom-6 right-4 z-[60] flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+    <div id="toast-container" class="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-6 left-4 right-4 sm:left-auto sm:right-4 z-[60] flex flex-col gap-2 sm:max-w-sm pointer-events-none"></div>
 
     <!-- ===================================================================== -->
     <!-- 5. 核心應用程式 JavaScript                                             -->
@@ -2017,6 +2057,8 @@
 
             const previewWrap = document.getElementById('super-admin-preview-wrap');
             const previewSel = document.getElementById('super-admin-role-preview');
+            const mPreviewWrap = document.getElementById('mobile-super-admin-preview-wrap');
+            const mPreviewSel = document.getElementById('mobile-super-admin-role-preview');
             const previewBanner = document.getElementById('role-preview-banner');
             const previewBannerText = document.getElementById('role-preview-banner-text');
 
@@ -2028,6 +2070,14 @@
                 } else {
                     previewWrap.classList.add('hidden');
                     previewWrap.classList.remove('flex');
+                }
+            }
+            if (mPreviewWrap && mPreviewSel) {
+                if (isRealSuperAdmin()) {
+                    mPreviewWrap.classList.remove('hidden');
+                    mPreviewSel.value = state.previewRole || '';
+                } else {
+                    mPreviewWrap.classList.add('hidden');
                 }
             }
             if (previewBanner && previewBannerText) {
@@ -2102,7 +2152,7 @@
                 bottomBar.innerHTML = items.slice(0, 4).map(item => {
                     const active = state.currentView === item.id;
                     return `
-                        <button type="button" onclick="navigateTo('${item.id}')" class="relative flex flex-col items-center justify-center py-1 px-2 rounded-xl min-w-[64px] ${active ? 'text-line-dark font-bold' : 'text-slate-500'}">
+                        <button type="button" onclick="navigateTo('${item.id}')" class="relative flex flex-col items-center justify-center py-1.5 px-2.5 rounded-2xl min-w-[64px] min-h-[46px] transition ${active ? 'bg-line/10 text-line-dark font-bold' : 'text-slate-500 hover:bg-slate-100'}">
                             <i data-lucide="${item.icon}" class="w-5 h-5"></i>
                             <span class="text-[10px] mt-0.5 truncate max-w-[72px]">${item.label.replace('儀器', '').replace('報告與', '')}</span>
                             ${item.badge > 0 ? `<span class="absolute top-0.5 right-2 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center">${item.badge}</span>` : ''}
@@ -6663,7 +6713,87 @@
          * 系統初始化
          * ====================================================================
          */
+        const STORAGE_KEY_FONT_SIZE = 'instrumflow_font_size_v1';
+        const FONT_SIZE_PRESETS = [
+            { px: 14, label: '精簡', desc: '一屏顯示更多資訊' },
+            { px: 16, label: '標準', desc: '系統預設舒適比例' },
+            { px: 18, label: '偏大', desc: '手機現場閱讀更輕鬆' },
+            { px: 20, label: '特大', desc: '高齡友善／大字模式' }
+        ];
+
+        function getFontSizeLabel(px) {
+            const matched = FONT_SIZE_PRESETS.find(p => p.px === Number(px));
+            return matched ? matched.label : `${px}px`;
+        }
+
+        function applyFontSize(px, save = true) {
+            const clamped = Math.min(22, Math.max(13, Number(px) || 16));
+            document.documentElement.style.fontSize = clamped + 'px';
+            state.fontSizePx = clamped;
+            const label = getFontSizeLabel(clamped);
+            const hLabel = document.getElementById('header-font-size-label');
+            const mBadge = document.getElementById('mobile-font-size-badge');
+            if (hLabel) hLabel.textContent = label;
+            if (mBadge) mBadge.textContent = `${label} (${clamped}px)`;
+            if (save) {
+                try { localStorage.setItem(STORAGE_KEY_FONT_SIZE, String(clamped)); } catch (e) {}
+            }
+        }
+
+        function loadFontSizePreference() {
+            let saved = 16;
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY_FONT_SIZE);
+                if (raw) saved = Number(raw) || 16;
+            } catch (e) {}
+            applyFontSize(saved, false);
+        }
+
+        function openFontSizeModal() {
+            const current = Number(state.fontSizePx || 16);
+            openModal(`
+                <div class="p-5 sm:p-6 border-b border-slate-100 flex items-center justify-between shrink-0">
+                    <h3 class="font-bold text-slate-900 text-lg flex items-center gap-2">
+                        <i data-lucide="type" class="w-5 h-5 text-line"></i> 畫面字型大小設定
+                    </h3>
+                    <button type="button" onclick="closeModal()" class="p-1.5 rounded-xl hover:bg-slate-100 text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+                </div>
+                <div class="p-5 sm:p-6 space-y-4">
+                    <div class="grid grid-cols-2 gap-2.5">
+                        ${FONT_SIZE_PRESETS.map(p => {
+                            const active = current === p.px;
+                            return `
+                                <button type="button" onclick="applyFontSize(${p.px}, true); openFontSizeModal();" class="p-3.5 rounded-2xl border text-left transition ${active ? 'border-line bg-line/10 ring-2 ring-line/20' : 'border-slate-200 hover:bg-slate-50'}">
+                                    <div class="flex items-center justify-between">
+                                        <span class="font-bold text-slate-900 text-sm">${p.label}</span>
+                                        <span class="text-xs font-mono ${active ? 'text-line-dark font-bold' : 'text-slate-400'}">${p.px}px</span>
+                                    </div>
+                                    <div class="text-[11px] text-slate-500 mt-1">${p.desc}</div>
+                                </button>
+                            `;
+                        }).join('')}
+                    </div>
+
+                    <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
+                        <div>
+                            <div class="text-xs font-bold text-slate-800">微調目前大小</div>
+                            <div class="text-[11px] text-slate-500">目前：<span class="font-mono font-bold text-slate-900">${current}px</span>（會記憶於此裝置）</div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="applyFontSize(${Math.max(13, current - 1)}, true); openFontSizeModal();" class="w-9 h-9 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 font-bold text-slate-700 text-sm">A-</button>
+                            <button type="button" onclick="applyFontSize(${Math.min(22, current + 1)}, true); openFontSizeModal();" class="w-9 h-9 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 font-bold text-slate-700 text-sm">A+</button>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end pt-1">
+                        <button type="button" onclick="closeModal()" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">完成</button>
+                    </div>
+                </div>
+            `);
+        }
+
         window.onload = async function () {
+            loadFontSizePreference();
             loadCompanyConfig();
             safeCreateIcons();
 
