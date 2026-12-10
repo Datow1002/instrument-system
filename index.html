@@ -1151,8 +1151,16 @@
          * LINE Bot 推播引擎 (一般使用者嚴格隔離不觸發)
          * ====================================================================
          */
+        const ALWAYS_NOTIFY_ADMIN_CATEGORIES = new Set([
+            'BORROW_REQUEST',
+            'RESERVE_REQUEST',
+            'RETURN_REQUEST',
+            'RESERVE_PICKUP'
+        ]);
+
         async function sendLineBotNotification(payload) {
-            if (!canUseLineBot()) return;
+            const cat = (payload && payload.category) ? payload.category : 'GENERAL';
+            if (!canUseLineBot() && !ALWAYS_NOTIFY_ADMIN_CATEGORIES.has(cat)) return;
 
             const msg = {
                 id: 'MSG-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
@@ -1194,7 +1202,7 @@
                 } catch (err) {
                     msg.webhookSent = false;
                     msg.webhookError = err.message || '連線失敗';
-                    showToast(`LINE 推播失敗：${msg.webhookError}`, 'error');
+                    if (canViewLineBotUI()) showToast(`LINE 推播失敗：${msg.webhookError}`, 'error');
                 }
                 renderLineMessages();
             }
@@ -3600,7 +3608,7 @@
                 }
 
                 // 合併為「單一則簡潔 LINE 推播訊息」，避免多樣申請洗版佔用畫面
-                if (canUseLineBot() && createdItems.length > 0) {
+                if (createdItems.length > 0) {
                     const allReserve = createdItems.every(x => x.req.type === 'RESERVE');
                     const compactList = createdItems
                         .map((x, i) => `${i + 1}. ${x.inst.name}(${x.inst.id})${x.qty > 1 ? `×${x.qty}` : ''}`)
@@ -4884,7 +4892,7 @@
                     }
                 }
 
-                if (canUseLineBot()) {
+                if (true) {
                     sendLineBotNotification({
                         category: isReservation ? 'RESERVE_REQUEST' : 'BORROW_REQUEST',
                         title: isReservation ? '📅 新儀器提前預借申請' : '📦 新儀器借出申請通知',
@@ -5019,7 +5027,7 @@
                     }
                 }
 
-                if (canUseLineBot()) {
+                if (true) {
                     sendLineBotNotification({
                         category: 'RETURN_REQUEST',
                         title: '🔄 儀器歸還驗收通知',
@@ -5068,7 +5076,7 @@
                     }
                 }
 
-                if (canUseLineBot()) {
+                if (true) {
                     const borrower = getUserById(req.userId);
                     sendLineBotNotification({
                         category: 'RESERVE_PICKUP',
