@@ -302,6 +302,21 @@
         </div>
     </div>
 
+    <!-- 多樣儀器勾選浮動送出列 (勾選 1 台以上自動顯示) -->
+    <div id="multi-select-floating-bar" class="hidden fixed bottom-16 md:bottom-5 left-1/2 -translate-x-1/2 z-40 w-[94%] max-w-2xl bg-slate-900 text-white rounded-2xl shadow-2xl border border-slate-700 px-4 py-3 flex items-center justify-between gap-3 fade-in">
+        <div class="min-w-0">
+            <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded-full bg-purple-500 text-white text-[11px] font-bold" id="float-multi-count">已選 0 項</span>
+                <span class="text-xs font-bold truncate" id="float-multi-names">多樣儀器批次申請</span>
+            </div>
+            <div class="text-[10px] text-slate-400 mt-0.5">送出時將合併為同一則簡潔 LINE 通知</div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+            <button type="button" onclick="clearCardMultiSelect()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition">清空</button>
+            <button type="button" onclick="openBatchFromMultiSelect()" class="px-4 py-2 rounded-xl bg-line hover:bg-line-dark text-white text-xs font-bold shadow transition">一次送出申請 →</button>
+        </div>
+    </div>
+
     <!-- ===================================================================== -->
     <!-- 4. 通用互動式彈窗容器 (Modal) & Toast 提示                             -->
     <!-- ===================================================================== -->
@@ -506,6 +521,7 @@
             liffInitialized: false,
             unreadLineCount: 0,
             busyActions: new Set(),
+            multiSelectIds: new Set(),
             filters: {
                 search: '',
                 status: 'ALL',
@@ -1719,6 +1735,8 @@
             state.currentUser = null;
             state.pendingUser = null;
             state.previewRole = null;
+            state.multiSelectIds.clear();
+            updateFloatingMultiSelectBar();
             document.getElementById('app-shell').classList.add('hidden');
             document.getElementById('login-screen').classList.remove('hidden');
             const loginBox = document.getElementById('real-liff-login-box');
@@ -1878,6 +1896,7 @@
                 default: html = renderDashboardView();
             }
             main.innerHTML = html;
+            updateFloatingMultiSelectBar();
             safeCreateIcons();
         }
 
@@ -2008,8 +2027,8 @@
                                         <div class="text-base font-bold text-slate-900 font-mono">${escapeHtml(selectedDate)} <span class="font-sans text-xs font-medium text-slate-500">${selWeekday}</span></div>
                                     </div>
                                     ${!isPastDate ? `
-                                        <button type="button" onclick="openQuickReservePickerModal('${escapeHtml(selectedDate)}')" class="px-3.5 py-2 rounded-xl bg-line hover:bg-line-dark text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition">
-                                            <i data-lucide="calendar-plus" class="w-4 h-4"></i> 在此日選用儀器
+                                        <button type="button" onclick="openBatchFromMultiSelect('${escapeHtml(selectedDate)}')" class="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition">
+                                            <i data-lucide="layers" class="w-4 h-4"></i> 多選借用此日${state.multiSelectIds.size > 0 ? ` (${state.multiSelectIds.size})` : ''}
                                         </button>
                                     ` : `<span class="px-2.5 py-1 rounded-xl bg-slate-200/80 text-slate-500 text-[11px] font-semibold">歷史日期</span>`}
                                 </div>
@@ -2028,15 +2047,19 @@
                                             <div class="py-5 text-center text-xs text-slate-400">此日暫無可選用儀器</div>
                                         ` : freeInstruments.map(inst => {
                                             const avail = checkRangeAvailability(inst.id, selectedDate, selectedDate, 1);
+                                            const isPicked = state.multiSelectIds.has(inst.id);
                                             return `
-                                                <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-50 hover:bg-emerald-50/50 transition">
-                                                    <div class="min-w-0">
-                                                        <div class="text-xs font-bold text-slate-900 truncate">${escapeHtml(inst.name)}</div>
-                                                        <div class="text-[10px] text-slate-500 font-mono">${escapeHtml(inst.id)} • 儲位 ${escapeHtml(inst.location)}${avail.totalQty > 1 ? ` • 剩 ${avail.availableQty}/${avail.totalQty}` : ''}</div>
-                                                    </div>
+                                                <div class="flex items-center justify-between gap-2 p-2 rounded-xl border ${isPicked ? 'border-purple-400 bg-purple-50/60' : 'border-transparent bg-slate-50 hover:bg-emerald-50/50'} transition">
+                                                    <label class="flex items-center gap-2.5 flex-1 min-w-0 ${isPastDate ? '' : 'cursor-pointer'}">
+                                                        ${!isPastDate ? `<input type="checkbox" ${isPicked ? 'checked' : ''} onchange="toggleCardMultiSelect('${escapeHtml(inst.id)}')" class="w-4 h-4 rounded text-purple-600 focus:ring-purple-500 shrink-0">` : ''}
+                                                        <div class="min-w-0">
+                                                            <div class="text-xs font-bold text-slate-900 truncate">${escapeHtml(inst.name)}</div>
+                                                            <div class="text-[10px] text-slate-500 font-mono">${escapeHtml(inst.id)} • 儲位 ${escapeHtml(inst.location)}${avail.totalQty > 1 ? ` • 剩 ${avail.availableQty}/${avail.totalQty}` : ''}</div>
+                                                        </div>
+                                                    </label>
                                                     ${!isPastDate ? `
-                                                        <button type="button" onclick="openBorrowModal('${escapeHtml(inst.id)}', '${escapeHtml(selectedDate)}', '${preferredMode}')" class="px-3 py-1.5 rounded-lg ${selectedDate === todayStr ? 'bg-line hover:bg-line-dark' : 'bg-purple-600 hover:bg-purple-700'} text-white text-[11px] font-semibold shrink-0 transition">
-                                                            ${selectedDate === todayStr ? '立即借用' : '選用預借'}
+                                                        <button type="button" onclick="openBorrowModal('${escapeHtml(inst.id)}', '${escapeHtml(selectedDate)}', '${preferredMode}')" class="px-2.5 py-1.5 rounded-lg ${selectedDate === todayStr ? 'bg-line hover:bg-line-dark' : 'bg-slate-800 hover:bg-slate-900'} text-white text-[11px] font-semibold shrink-0 transition">
+                                                            單借
                                                         </button>
                                                     ` : ''}
                                                 </div>
@@ -2321,8 +2344,9 @@
                 const myHold = currentHolders.find(b => String(b.userId) === String(state.currentUser.id));
                 const upcoming = getUpcomingReservationsForInstrument(inst.id);
 
+                const isCardPicked = state.multiSelectIds.has(inst.id);
                 return `
-                    <div class="bg-white rounded-3xl p-5 border ${overdueBooking ? 'border-rose-300 ring-1 ring-rose-200' : 'border-slate-200'} shadow-sm hover:shadow-md transition flex flex-col justify-between gap-4">
+                    <div class="bg-white rounded-3xl p-5 border ${isCardPicked ? 'border-purple-500 ring-2 ring-purple-200' : (overdueBooking ? 'border-rose-300 ring-1 ring-rose-200' : 'border-slate-200')} shadow-sm hover:shadow-md transition flex flex-col justify-between gap-4">
                         <div class="space-y-3">
                             <div class="flex items-start justify-between gap-2">
                                 <div class="min-w-0">
@@ -2381,8 +2405,11 @@
                         <!-- 操作按鈕區 -->
                         <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
                             ${inst.status !== 'DISABLED' ? `
+                                <button type="button" onclick="toggleCardMultiSelect('${escapeHtml(inst.id)}')" class="py-2 px-2.5 rounded-xl border text-xs font-bold transition flex items-center gap-1 ${isCardPicked ? 'bg-purple-600 text-white border-purple-600' : 'bg-purple-50 hover:bg-purple-100 text-purple-700 border-purple-200'}" title="勾選加入多樣批次申請">
+                                    <i data-lucide="${isCardPicked ? 'check-square' : 'square'}" class="w-3.5 h-3.5"></i> ${isCardPicked ? '已多選' : '多選'}
+                                </button>
                                 <button type="button" onclick="openBorrowModal('${escapeHtml(inst.id)}', '', 'RESERVE')" class="flex-1 py-2 px-3 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold transition flex items-center justify-center gap-1.5">
-                                    <i data-lucide="calendar-plus" class="w-3.5 h-3.5"></i> 提前預借
+                                    <i data-lucide="calendar-plus" class="w-3.5 h-3.5"></i> 預借
                                 </button>
                             ` : ''}
                             ${availQty > 0 && inst.status !== 'DISABLED' && inst.status !== 'CALIBRATING' ? `
@@ -3124,6 +3151,66 @@
          */
         let batchBorrowSelection = new Map(); // instId -> qty
 
+        function updateFloatingMultiSelectBar() {
+            const bar = document.getElementById('multi-select-floating-bar');
+            const countEl = document.getElementById('float-multi-count');
+            const namesEl = document.getElementById('float-multi-names');
+            if (!bar || !countEl || !namesEl) return;
+
+            const validIds = Array.from(state.multiSelectIds).filter(id => {
+                const inst = getInstrumentById(id);
+                return inst && !inst.archived && inst.status !== 'DISABLED';
+            });
+            if (validIds.length !== state.multiSelectIds.size) {
+                state.multiSelectIds = new Set(validIds);
+            }
+
+            if (!state.currentUser || validIds.length === 0) {
+                bar.classList.add('hidden');
+                return;
+            }
+            bar.classList.remove('hidden');
+            countEl.textContent = `已選 ${validIds.length} 項`;
+            const names = validIds.map(id => {
+                const i = getInstrumentById(id);
+                return i ? i.name : id;
+            });
+            namesEl.textContent = names.slice(0, 3).join('、') + (names.length > 3 ? ` 等 ${names.length} 項` : '');
+        }
+
+        function toggleCardMultiSelect(instId) {
+            if (state.multiSelectIds.has(instId)) {
+                state.multiSelectIds.delete(instId);
+            } else {
+                state.multiSelectIds.add(instId);
+            }
+            updateFloatingMultiSelectBar();
+            if (state.currentView === 'inventory') {
+                renderInventoryCardsOnly();
+            } else {
+                renderCurrentView();
+            }
+        }
+
+        function clearCardMultiSelect() {
+            state.multiSelectIds.clear();
+            updateFloatingMultiSelectBar();
+            if (state.currentView === 'inventory') {
+                renderInventoryCardsOnly();
+            } else {
+                renderCurrentView();
+            }
+        }
+
+        function openBatchFromMultiSelect(presetDate = '') {
+            const ids = Array.from(state.multiSelectIds);
+            const targetDate = presetDate || (state.currentView === 'dashboard' ? state.calendar.selectedDate : '');
+            const today = getDateOffset(0);
+            const validDate = targetDate && targetDate >= today ? targetDate : getDateOffset(1);
+            const mode = validDate === today ? 'BORROW' : 'RESERVE';
+            openBatchBorrowModal(validDate, mode, ids);
+        }
+
         function applyBatchDatePreset(preset) {
             const startInput = document.getElementById('batch-start-date');
             const dueInput = document.getElementById('batch-due-date');
@@ -3182,8 +3269,12 @@
             refreshBatchSummaryAndSubmit();
         }
 
-        function openBatchBorrowModal(presetStartDate = '', preferredMode = 'RESERVE') {
+        function openBatchBorrowModal(presetStartDate = '', preferredMode = 'RESERVE', preselectedIds = null) {
             batchBorrowSelection = new Map();
+            const initIds = Array.isArray(preselectedIds) ? preselectedIds : Array.from(state.multiSelectIds);
+            initIds.forEach(id => {
+                if (getInstrumentById(id)) batchBorrowSelection.set(id, 1);
+            });
             const today = getDateOffset(0);
             const defaultStart = presetStartDate || (preferredMode === 'BORROW' ? today : getDateOffset(1));
             const defaultEnd = (preferredMode === 'BORROW' && defaultStart === today)
@@ -3505,6 +3596,8 @@
                 }
 
                 batchBorrowSelection = new Map();
+                state.multiSelectIds.clear();
+                updateFloatingMultiSelectBar();
                 closeModal();
                 renderNavigation();
                 renderCurrentView();
