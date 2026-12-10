@@ -2009,6 +2009,14 @@
                                     <i data-lucide="chevron-right" class="w-4 h-4"></i>
                                 </button>
                             </div>
+                            <button type="button" onclick="${isPastDate ? `openBatchBorrowModal('${escapeHtml(todayStr)}', 'RESERVE')` : `openBatchFromMultiSelect('${escapeHtml(selectedDate)}')`}" class="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold flex items-center gap-1.5 transition shadow-sm">
+                                <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+                                <span>批次預約借出</span>
+                            </button>
+                            <button type="button" onclick="openBatchReturnModal()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1.5 transition shadow-sm">
+                                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                                <span>提前／整批歸還${(() => { const n = getMyActiveBorrows().filter(x => !x.hasPendingReturn).length; return n > 0 ? ` (${n})` : ''; })()}</span>
+                            </button>
                             <button type="button" onclick="navigateTo('calendar')" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1 transition">
                                 <span>時間軸總覽</span>
                                 <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
@@ -3113,8 +3121,11 @@
                                     <span>校正到期</span>
                                 </label>
 
-                                <button type="button" onclick="openQuickReservePickerModal('${escapeHtml(isTimeline ? getDateOffset(1) : state.calendar.selectedDate)}')" class="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold flex items-center gap-1.5 transition">
-                                    <i data-lucide="calendar-plus" class="w-4 h-4"></i> 新增預借
+                                <button type="button" onclick="openBatchBorrowModal('${escapeHtml(isTimeline ? getDateOffset(1) : (state.calendar.selectedDate || getDateOffset(1)))}', 'RESERVE')" class="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold flex items-center gap-1.5 transition shadow-sm">
+                                    <i data-lucide="layers" class="w-4 h-4"></i> 批次預約借出
+                                </button>
+                                <button type="button" onclick="openBatchReturnModal()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1.5 transition shadow-sm">
+                                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i> 提前／整批歸還${(() => { const n = getMyActiveBorrows().filter(x => !x.hasPendingReturn).length; return n > 0 ? ` (${n})` : ''; })()}
                                 </button>
                             </div>
                         </div>
