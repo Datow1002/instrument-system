@@ -3613,7 +3613,7 @@
                     const compactList = createdItems
                         .map((x, i) => `${i + 1}. ${x.inst.name}(${x.inst.id})${x.qty > 1 ? `×${x.qty}` : ''}`)
                         .join('、');
-                    sendLineBotNotification({
+                    await sendLineBotNotification({
                         category: allReserve ? 'RESERVE_REQUEST' : 'BORROW_REQUEST',
                         title: createdItems.length > 1
                             ? `${allReserve ? '📅 批次預借申請' : '📦 批次借出申請'}（共 ${createdItems.length} 項）`
@@ -4893,7 +4893,7 @@
                 }
 
                 if (true) {
-                    sendLineBotNotification({
+                    await sendLineBotNotification({
                         category: isReservation ? 'RESERVE_REQUEST' : 'BORROW_REQUEST',
                         title: isReservation ? '📅 新儀器提前預借申請' : '📦 新儀器借出申請通知',
                         recipients: '儀器管理者、校正報告書管理員',
@@ -5028,7 +5028,7 @@
                 }
 
                 if (true) {
-                    sendLineBotNotification({
+                    await sendLineBotNotification({
                         category: 'RETURN_REQUEST',
                         title: '🔄 儀器歸還驗收通知',
                         recipients: '儀器管理者、校正報告書管理員',
