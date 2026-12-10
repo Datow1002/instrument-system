@@ -1080,14 +1080,27 @@
             const url = state.settings.gasApiUrl.trim();
             state.cloudSyncing = true;
             updateCloudStatusUI();
+            const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+            const timeoutId = controller ? setTimeout(() => controller.abort(), 20000) : null;
             try {
-                const res = await fetch(url, {
-                    method: 'POST',
-                    redirect: 'follow',
-                    credentials: 'omit',
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify({ action, payload })
-                });
+                let res;
+                try {
+                    res = await fetch(url, {
+                        method: 'POST',
+                        redirect: 'follow',
+                        credentials: 'omit',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify({ action, payload }),
+                        signal: controller ? controller.signal : undefined
+                    });
+                } catch (fetchErr) {
+                    if (fetchErr && fetchErr.name === 'AbortError') {
+                        throw new Error('雲端伺服器連線逾時（20 秒未回應），請檢查網路狀態或再試一次。');
+                    }
+                    throw fetchErr;
+                } finally {
+                    if (timeoutId) clearTimeout(timeoutId);
+                }
                 const text = await res.text();
                 let data;
                 try {
@@ -1344,7 +1357,8 @@
             try {
                 await liff.init({ liffId });
                 state.liffInitialized = true;
-                if (liff.isLoggedIn()) {
+                const hasOAuthParams = window.location.search.includes('code=') || window.location.search.includes('liff.state=') || window.location.hash.includes('access_token=');
+                if (liff.isLoggedIn() && (liff.isInClient() || hasOAuthParams)) {
                     await completeLiffProfileLogin();
                 }
             } catch (err) {
@@ -1885,12 +1899,16 @@
             }
         }
 
+        function normalizePinDigits(raw) {
+            return String(raw || '').replace(/[０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0)).trim();
+        }
+
         async function loginWithPwaPin() {
             const btn = document.getElementById('btn-pwa-pin-login');
             const nameInput = document.getElementById('pwa-pin-name');
             const pinInput = document.getElementById('pwa-pin-code');
             const name = nameInput ? nameInput.value.trim() : '';
-            const pin = pinInput ? pinInput.value.trim() : '';
+            const pin = normalizePinDigits(pinInput ? pinInput.value : '');
             if (!name) {
                 showToast('請先輸入系統登記的姓名。', 'warning');
                 return;
@@ -1907,10 +1925,16 @@
                 try {
                     const res = await cloudApiCall('loginWithPin', { name, pin });
                     if (!res || !res.ok || !res.user) {
-                        showToast((res && res.error) ? res.error : 'PIN 碼驗證失敗', 'error');
+                        const detail = (res && res.error) ? res.error : ('PIN 碼驗證失敗（後端回應異常：' + JSON.stringify(res || null) + '）');
+                        showToast(detail, 'error');
                         return;
                     }
-                    await syncFromCloud(true);
+                    const hasCachedData = Array.isArray(state.users) && state.users.length > 0 && Array.isArray(state.instruments) && state.instruments.length > 0;
+                    if (!hasCachedData) {
+                        await syncFromCloud(true);
+                    } else {
+                        syncFromCloud(true);
+                    }
                     const freshUser = getUserById(res.user.id) || res.user;
                     if (freshUser.approvalStatus === 'PENDING' || freshUser.active === false) {
                         showPendingApprovalScreen(freshUser);
@@ -1921,7 +1945,6 @@
                     state.currentUser = freshUser;
                     savePwaSession(freshUser);
                     enterMainApp();
-                    showToast(`歡迎回來，${freshUser.name}！已記住此裝置登入狀態 30 天。`, 'success');
                 } catch (err) {
                     showToast(err.message || 'PIN 碼登入失敗', 'error');
                 }
@@ -6246,7 +6269,10 @@
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1.5">輸入新的 4 至 6 位數字 PIN 碼 *</label>
-                        <input id="f-user-pin" type="password" inputmode="numeric" maxlength="6" placeholder="例如：1234 或 080888" onkeydown="if(event.key==='Enter')submitUserPin('${escapeHtml(user.id)}')" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono tracking-widest focus:outline-none focus:border-line">
+                        <div class="relative">
+                            <input id="f-user-pin" type="text" inputmode="numeric" maxlength="6" placeholder="例如：1234 或 080888" onkeydown="if(event.key==='Enter')submitUserPin('${escapeHtml(user.id)}')" class="w-full px-3.5 py-2.5 pr-16 rounded-xl border border-slate-200 text-sm font-mono tracking-widest focus:outline-none focus:border-line">
+                            <button type="button" onclick="const inp=document.getElementById('f-user-pin');if(inp){inp.type=inp.type==='password'?'text':'password';this.textContent=inp.type==='password'?'顯示':'隱藏';}" class="absolute right-2 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-semibold text-slate-600">隱藏</button>
+                        </div>
                         <p class="text-[11px] text-slate-500 mt-1.5">設定後，該成員於手機桌面 PWA 捷徑可直接以「姓名 + PIN 碼」登入，完全不需跳轉 LINE；PIN 碼僅存於雲端後端驗證，不會在前端顯示。</p>
                     </div>
                     <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
@@ -6270,7 +6296,7 @@
             if (!isRealSuperAdmin()) return;
             const user = getUserById(userId);
             if (!user) return;
-            const pin = (document.getElementById('f-user-pin')?.value || '').trim();
+            const pin = normalizePinDigits(document.getElementById('f-user-pin')?.value || '');
             if (!/^[0-9]{4,6}$/.test(pin)) {
                 showToast('PIN 碼必須為 4 到 6 位純數字。', 'warning');
                 return;
