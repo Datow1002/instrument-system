@@ -1805,6 +1805,191 @@
          * 視圖 1：總覽儀表板 (含逾期未還警示與快捷預借入口)
          * ====================================================================
          */
+        function renderDashboardCalendarWidget() {
+            const year = state.calendar.year;
+            const month = state.calendar.month;
+            const todayStr = getDateOffset(0);
+            const selectedDate = state.calendar.selectedDate || todayStr;
+            const weekdayNames = ['日', '一', '二', '三', '四', '五', '六'];
+
+            const firstDayOfMonth = new Date(year, month, 1);
+            const startWeekday = firstDayOfMonth.getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            const daysInPrevMonth = new Date(year, month, 0).getDate();
+
+            const cells = [];
+            for (let i = startWeekday - 1; i >= 0; i--) {
+                const d = daysInPrevMonth - i;
+                const prevObj = new Date(year, month - 1, d);
+                cells.push({ day: d, dateStr: formatDateObj(prevObj), inMonth: false });
+            }
+            for (let d = 1; d <= daysInMonth; d++) {
+                const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+                cells.push({ day: d, dateStr, inMonth: true });
+            }
+            let nextDay = 1;
+            while (cells.length % 7 !== 0) {
+                const nextObj = new Date(year, month + 1, nextDay);
+                cells.push({ day: nextDay, dateStr: formatDateObj(nextObj), inMonth: false });
+                nextDay += 1;
+            }
+
+            const selectedEvents = getCalendarEventsForDate(selectedDate);
+            const selObj = new Date(selectedDate + 'T00:00:00');
+            const selWeekday = isNaN(selObj.getTime()) ? '' : `星期${weekdayNames[selObj.getDay()]}`;
+            const isPastDate = selectedDate < todayStr;
+            const preferredMode = selectedDate === todayStr ? 'BORROW' : 'RESERVE';
+
+            const freeInstruments = getActiveInstruments().filter(inst =>
+                inst.status !== 'DISABLED' && checkRangeAvailability(inst.id, selectedDate, selectedDate, 1).ok
+            );
+
+            return `
+                <!-- 主頁互動式借還預約行事曆 (點選日期即可直接選用並借用儀器) -->
+                <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden fade-in">
+                    <div class="px-5 sm:px-6 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-gradient-to-r from-slate-50 to-white">
+                        <div class="flex items-center gap-2.5 flex-wrap">
+                            <div class="w-9 h-9 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center shrink-0">
+                                <i data-lucide="calendar-days" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-slate-900 text-sm sm:text-base">快速借還與預借行事曆</h4>
+                                <p class="text-[11px] text-slate-500">點選任一日期查看排程，並直接選用該日可借儀器</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <div class="flex items-center bg-slate-100 rounded-xl p-1">
+                                <button type="button" onclick="changeCalendarMonth(-1)" class="p-1.5 rounded-lg hover:bg-white text-slate-600 transition" title="上個月">
+                                    <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                                </button>
+                                <span class="px-2.5 text-xs font-bold text-slate-800 font-mono">${year} / ${String(month + 1).padStart(2, '0')}</span>
+                                <button type="button" onclick="goCalendarToday()" class="px-2 py-1 rounded-lg hover:bg-white text-[11px] font-bold text-line-dark transition">今天</button>
+                                <button type="button" onclick="changeCalendarMonth(1)" class="p-1.5 rounded-lg hover:bg-white text-slate-600 transition" title="下個月">
+                                    <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                            <button type="button" onclick="navigateTo('calendar')" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1 transition">
+                                <span>時間軸總覽</span>
+                                <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 xl:grid-cols-12 divide-y xl:divide-y-0 xl:divide-x divide-slate-200">
+                        <!-- 左側：互動月曆格 -->
+                        <div class="xl:col-span-7 p-4 sm:p-5">
+                            <div class="grid grid-cols-7 text-center text-[11px] font-bold text-slate-400 mb-2">
+                                ${weekdayNames.map((w, idx) => `<div class="py-1 ${idx === 0 ? 'text-rose-500' : (idx === 6 ? 'text-sky-600' : '')}">${w}</div>`).join('')}
+                            </div>
+                            <div class="grid grid-cols-7 gap-1 sm:gap-1.5">
+                                ${cells.map(cell => {
+                                    const evs = getCalendarEventsForDate(cell.dateStr);
+                                    const isToday = cell.dateStr === todayStr;
+                                    const isSelected = cell.dateStr === selectedDate;
+                                    return `
+                                        <button type="button" onclick="selectCalendarDate('${cell.dateStr}')" class="min-h-[60px] sm:min-h-[76px] p-1.5 rounded-2xl border text-left flex flex-col justify-between transition ${isSelected ? 'border-line bg-emerald-50/70 ring-2 ring-line/40 shadow-sm' : (!cell.inMonth ? 'border-transparent bg-slate-50/60 text-slate-400 hover:bg-slate-100/70' : 'border-slate-100 bg-white hover:border-purple-200 hover:bg-purple-50/30')}">
+                                            <div class="flex items-center justify-between w-full">
+                                                <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${isToday ? 'bg-line text-white shadow-sm' : (isSelected ? 'text-line-dark' : '')}">${cell.day}</span>
+                                                ${evs.length > 0 ? `<span class="text-[10px] font-bold text-slate-400">${evs.length}</span>` : ''}
+                                            </div>
+                                            <div class="space-y-0.5 w-full overflow-hidden mt-1">
+                                                <div class="flex sm:hidden flex-wrap gap-0.5">
+                                                    ${evs.slice(0, 4).map(e => `<span class="w-1.5 h-1.5 rounded-full ${e.dotClass}"></span>`).join('')}
+                                                </div>
+                                                <div class="hidden sm:flex flex-col gap-0.5">
+                                                    ${evs.slice(0, 2).map(e => `
+                                                        <div class="px-1 py-0.2 rounded border text-[9px] font-semibold truncate ${e.tagClass}" title="${escapeHtml(e.kindLabel)}｜${escapeHtml(e.shortText)}">
+                                                            ${escapeHtml(e.shortText)}
+                                                        </div>
+                                                    `).join('')}
+                                                    ${evs.length > 2 ? `<div class="text-[9px] text-slate-400 font-semibold pl-0.5">+${evs.length - 2} 筆</div>` : ''}
+                                                </div>
+                                            </div>
+                                        </button>
+                                    `;
+                                }).join('')}
+                            </div>
+                            <!-- 圖例 -->
+                            <div class="flex flex-wrap items-center gap-3 mt-3 pt-3 border-t border-slate-100 text-[11px] text-slate-500">
+                                <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-sky-600"></span> 借出中</span>
+                                <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-purple-600"></span> 已核准預借</span>
+                                <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-500"></span> 待審核</span>
+                                <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-600"></span> 逾期/校期</span>
+                            </div>
+                        </div>
+
+                        <!-- 右側：選定日期操作區（直接選用並借用儀器） -->
+                        <div class="xl:col-span-5 p-4 sm:p-5 bg-slate-50/40 flex flex-col justify-between gap-4">
+                            <div class="space-y-3.5">
+                                <div class="flex items-center justify-between gap-2">
+                                    <div>
+                                        <div class="text-[11px] text-slate-400 font-semibold">目前已選日期</div>
+                                        <div class="text-base font-bold text-slate-900 font-mono">${escapeHtml(selectedDate)} <span class="font-sans text-xs font-medium text-slate-500">${selWeekday}</span></div>
+                                    </div>
+                                    ${!isPastDate ? `
+                                        <button type="button" onclick="openQuickReservePickerModal('${escapeHtml(selectedDate)}')" class="px-3.5 py-2 rounded-xl bg-line hover:bg-line-dark text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition">
+                                            <i data-lucide="calendar-plus" class="w-4 h-4"></i> 在此日選用儀器
+                                        </button>
+                                    ` : `<span class="px-2.5 py-1 rounded-xl bg-slate-200/80 text-slate-500 text-[11px] font-semibold">歷史日期</span>`}
+                                </div>
+
+                                <!-- 該日可借用儀器清單（一鍵直接選用借出/預借） -->
+                                <div class="bg-white rounded-2xl border border-slate-200/80 overflow-hidden">
+                                    <div class="px-3.5 py-2.5 bg-emerald-50/60 border-b border-emerald-100 flex items-center justify-between">
+                                        <span class="text-xs font-bold text-emerald-900 flex items-center gap-1.5">
+                                            <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-600"></i>
+                                            該日可選用儀器 (${freeInstruments.length})
+                                        </span>
+                                        <span class="text-[10px] text-emerald-700 font-medium">${isPastDate ? '請改選今日或未來日期' : '點一下立即填單'}</span>
+                                    </div>
+                                    <div class="p-2.5 space-y-1.5 max-h-48 overflow-y-auto">
+                                        ${freeInstruments.length === 0 ? `
+                                            <div class="py-5 text-center text-xs text-slate-400">此日暫無可選用儀器</div>
+                                        ` : freeInstruments.map(inst => {
+                                            const avail = checkRangeAvailability(inst.id, selectedDate, selectedDate, 1);
+                                            return `
+                                                <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-50 hover:bg-emerald-50/50 transition">
+                                                    <div class="min-w-0">
+                                                        <div class="text-xs font-bold text-slate-900 truncate">${escapeHtml(inst.name)}</div>
+                                                        <div class="text-[10px] text-slate-500 font-mono">${escapeHtml(inst.id)} • 儲位 ${escapeHtml(inst.location)}${avail.totalQty > 1 ? ` • 剩 ${avail.availableQty}/${avail.totalQty}` : ''}</div>
+                                                    </div>
+                                                    ${!isPastDate ? `
+                                                        <button type="button" onclick="openBorrowModal('${escapeHtml(inst.id)}', '${escapeHtml(selectedDate)}', '${preferredMode}')" class="px-3 py-1.5 rounded-lg ${selectedDate === todayStr ? 'bg-line hover:bg-line-dark' : 'bg-purple-600 hover:bg-purple-700'} text-white text-[11px] font-semibold shrink-0 transition">
+                                                            ${selectedDate === todayStr ? '立即借用' : '選用預借'}
+                                                        </button>
+                                                    ` : ''}
+                                                </div>
+                                            `;
+                                        }).join('')}
+                                    </div>
+                                </div>
+
+                                <!-- 該日已有排程清單 -->
+                                <div class="bg-white rounded-2xl border border-slate-200/80 overflow-hidden">
+                                    <div class="px-3.5 py-2.5 bg-slate-50 border-b border-slate-100 text-xs font-bold text-slate-700">
+                                        該日借出 / 預借排程 (${selectedEvents.length})
+                                    </div>
+                                    <div class="p-2.5 space-y-1.5 max-h-40 overflow-y-auto">
+                                        ${selectedEvents.length === 0 ? `
+                                            <div class="py-4 text-center text-xs text-slate-400">此日尚無其他借用排程</div>
+                                        ` : selectedEvents.map(ev => `
+                                            <button type="button" ${ev.booking ? `onclick="openBookingDetailModal('${escapeHtml(ev.reqId)}', '${escapeHtml(ev.inst.id)}')"` : 'disabled'} class="w-full text-left p-2 rounded-xl border border-slate-100 hover:bg-slate-50 transition flex items-center justify-between gap-2">
+                                                <div class="min-w-0">
+                                                    <div class="text-xs font-bold text-slate-800 truncate">${escapeHtml(ev.user ? ev.user.name : (ev.kind === 'CAL_DUE' ? '校正到期' : '-'))}｜${escapeHtml(ev.inst.name)}</div>
+                                                    ${ev.booking ? `<div class="text-[10px] text-slate-400 font-mono">${escapeHtml(ev.booking.startDate)} ~ ${escapeHtml(ev.booking.endDate)}</div>` : ''}
+                                                </div>
+                                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${ev.tagClass}">${escapeHtml(ev.kindLabel)}</span>
+                                            </button>
+                                        `).join('')}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
         function renderDashboardView() {
             const roleInfo = ROLES[state.currentUser.role] || ROLES.GENERAL_USER;
             const activeList = getActiveInstruments();
@@ -1878,6 +2063,8 @@
                         </div>
                     </div>
                 ` : ''}
+
+                ${renderDashboardCalendarWidget()}
 
                 <!-- KPI 數據指標 -->
                 <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 fade-in">
@@ -2863,7 +3050,7 @@
                                         ? `<div class="text-[10px] text-amber-700 mt-0.5">⚠️ 該日已借滿，點選後可改選其他日期</div>`
                                         : `<div class="text-[10px] text-emerald-600 mt-0.5">✓ 該日可預借${avail.totalQty > 1 ? ` (剩 ${avail.availableQty}/${avail.totalQty})` : ''}</div>`}
                                 </div>
-                                <button type="button" onclick="openBorrowModal('${escapeHtml(inst.id)}', '${escapeHtml(targetDate)}', 'RESERVE')" class="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold shrink-0">預借</button>
+                                <button type="button" onclick="openBorrowModal('${escapeHtml(inst.id)}', '${escapeHtml(targetDate)}', '${targetDate === getDateOffset(0) ? 'BORROW' : 'RESERVE'}')" class="px-3.5 py-2 rounded-xl ${targetDate === getDateOffset(0) ? 'bg-line hover:bg-line-dark' : 'bg-purple-600 hover:bg-purple-700'} text-white text-xs font-semibold shrink-0">${targetDate === getDateOffset(0) ? '借用' : '預借'}</button>
                             </div>
                         `;
                     }).join('')}
