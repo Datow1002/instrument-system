@@ -6277,7 +6277,7 @@
             }
             const auditLog = {
                 id: 'LOG-' + Date.now(),
-                time: formatNowTime(),
+                time: formatNowDateTime(),
                 actor: state.currentUser.name,
                 action: `設定「${user.name}」的 PWA 登入 PIN 碼`,
                 note: '由總管理者核發/重設'
@@ -6292,7 +6292,6 @@
                         }
                         user.hasPin = true;
                         state.auditLogs.unshift(auditLog);
-                        saveToLocalStorage();
                         closeModal();
                         renderCurrentView();
                         showToast(`已成功為「${user.name}」設定 PWA 登入 PIN 碼！`, 'success');
@@ -6302,7 +6301,6 @@
                 } else {
                     user.hasPin = true;
                     state.auditLogs.unshift(auditLog);
-                    saveToLocalStorage();
                     closeModal();
                     renderCurrentView();
                     showToast(`已設定「${user.name}」的 PIN 碼（本機測試模式）。`, 'success');
@@ -6316,7 +6314,7 @@
             if (!user) return;
             const auditLog = {
                 id: 'LOG-' + Date.now(),
-                time: formatNowTime(),
+                time: formatNowDateTime(),
                 actor: state.currentUser.name,
                 action: `清除「${user.name}」的 PWA 登入 PIN 碼`,
                 note: '停用 PIN 碼免跳轉登入'
@@ -6331,7 +6329,6 @@
                         }
                         user.hasPin = false;
                         state.auditLogs.unshift(auditLog);
-                        saveToLocalStorage();
                         closeModal();
                         renderCurrentView();
                         showToast(`已清除「${user.name}」的 PIN 碼。`, 'info');
@@ -6341,7 +6338,6 @@
                 } else {
                     user.hasPin = false;
                     state.auditLogs.unshift(auditLog);
-                    saveToLocalStorage();
                     closeModal();
                     renderCurrentView();
                     showToast(`已清除「${user.name}」的 PIN 碼。`, 'info');
