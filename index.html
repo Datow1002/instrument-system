@@ -230,6 +230,10 @@
                         <option value="GENERAL_USER">預覽：一般使用者</option>
                     </select>
                 </div>
+                <button id="btn-mobile-notify-leave" type="button" onclick="toggleMobileDrawer(false); openNotifyAndLeaveModal();" class="hidden w-full px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-semibold flex items-center justify-between transition">
+                    <span class="flex items-center gap-2"><i data-lucide="bell-ring" class="w-4 h-4 text-amber-400"></i> 通知與請假代理</span>
+                    <span id="mobile-notify-leave-badge" class="px-2 py-0.5 rounded-lg bg-slate-700 text-slate-200 text-[11px]">正常</span>
+                </button>
                 <button type="button" onclick="toggleMobileDrawer(false); openFontSizeModal();" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-semibold flex items-center justify-between transition">
                     <span class="flex items-center gap-2"><i data-lucide="type" class="w-4 h-4 text-line"></i> 畫面字型大小</span>
                     <span id="mobile-font-size-badge" class="px-2 py-0.5 rounded-lg bg-slate-700 text-slate-200 text-[11px]">標準</span>
@@ -273,6 +277,12 @@
                             <span id="header-font-size-label" class="hidden lg:inline font-semibold text-[11px] text-slate-500">標準</span>
                         </button>
 
+                        <!-- 管理員專屬：通知開關與請假職務代理設定 -->
+                        <button id="btn-header-notify-leave" type="button" onclick="openNotifyAndLeaveModal()" title="管理員通知與請假代理設定" class="hidden p-2 sm:p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition flex items-center gap-1.5 text-xs font-semibold">
+                            <i data-lucide="bell-ring" class="w-4 h-4"></i>
+                            <span id="header-notify-leave-label" class="hidden lg:inline">通知/請假</span>
+                        </button>
+
                         <!-- LINE Bot 推播抽屜按鈕 (僅管理層可見，一般使用者完全隱藏) -->
                         <button id="btn-header-line-bot" type="button" onclick="toggleLineDrawer(true)" class="hidden relative p-2 sm:p-2.5 rounded-xl bg-line/10 hover:bg-line/20 text-line-dark transition flex items-center gap-1.5 text-xs font-semibold border border-line/25">
                             <i data-lucide="message-square-dot" class="w-4 h-4"></i>
@@ -313,6 +323,17 @@
                 </div>
                 <button type="button" onclick="setSuperAdminPreviewRole('')" class="px-3 py-1 rounded-lg bg-white text-amber-700 hover:bg-amber-50 text-xs font-bold transition shrink-0">
                     結束預覽・回到總管理者
+                </button>
+            </div>
+
+            <!-- 請假與職務代理狀態提示條 -->
+            <div id="deputy-status-banner" class="hidden bg-indigo-600 text-white px-4 lg:px-8 py-2 text-xs font-semibold flex flex-wrap items-center justify-between gap-2 shadow-sm">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="user-check" class="w-4 h-4 shrink-0"></i>
+                    <span id="deputy-status-banner-text">職務代理狀態</span>
+                </div>
+                <button type="button" onclick="openNotifyAndLeaveModal()" class="px-3 py-1 rounded-lg bg-white text-indigo-700 hover:bg-indigo-50 text-xs font-bold transition shrink-0">
+                    管理通知與請假
                 </button>
             </div>
 
@@ -691,17 +712,41 @@
             showToast(state.previewRole ? `已切換為【${effLabel}】預覽視角（不影響真實權限）。` : '已恢復【總管理者】真實視角。', 'info');
         }
 
+        function getActiveDelegatorsForCurrentUser() {
+            if (!state.currentUser || state.previewRole) return [];
+            const myId = String(state.currentUser.id || '');
+            if (!myId) return [];
+            return state.users.filter(u =>
+                u &&
+                u.approvalStatus !== 'PENDING' &&
+                u.active !== false &&
+                u.onLeave === true &&
+                String(u.deputyUserId || '') === myId &&
+                String(u.id) !== myId
+            );
+        }
+
         function hasPermission(perm) {
             if (!state.currentUser) return false;
             const roleDef = ROLES[getEffectiveRole()] || ROLES.GENERAL_USER;
-            return roleDef.permissions.includes(perm);
+            if (roleDef.permissions.includes(perm)) return true;
+            if (!state.previewRole) {
+                const delegators = getActiveDelegatorsForCurrentUser();
+                for (const d of delegators) {
+                    const dRole = ROLES[d.role] || ROLES.GENERAL_USER;
+                    if (dRole.permissions.includes(perm)) return true;
+                }
+            }
+            return false;
         }
 
         /**
-         * 判斷目前登入者是否允許觸發背景 LINE Bot 推播通知 (一般使用者嚴格禁止)
+         * 判斷目前登入者是否允許觸發背景 LINE Bot 推播通知 (一般使用者嚴格禁止，除非正在代理管理員職務)
          */
         function canUseLineBot() {
-            return !!(state.currentUser && getEffectiveRole() !== 'GENERAL_USER');
+            if (!state.currentUser) return false;
+            if (getEffectiveRole() !== 'GENERAL_USER') return true;
+            return !state.previewRole && getActiveDelegatorsForCurrentUser().length > 0;
         }
 
         /**
@@ -2100,6 +2145,63 @@
                 } else {
                     lineBotBtn.classList.add('hidden');
                     toggleLineDrawer(false);
+                }
+            }
+
+            const isAdminAccount = !!(u.role && u.role !== 'GENERAL_USER');
+            const notifyBtn = document.getElementById('btn-header-notify-leave');
+            const notifyLabel = document.getElementById('header-notify-leave-label');
+            const mNotifyBtn = document.getElementById('btn-mobile-notify-leave');
+            const mNotifyBadge = document.getElementById('mobile-notify-leave-badge');
+
+            let notifyText = '通知/請假';
+            let badgeText = '正常';
+            let btnClass = 'bg-slate-100 hover:bg-slate-200 text-slate-700';
+            if (u.onLeave === true) {
+                notifyText = '請假代理中';
+                badgeText = '請假中';
+                btnClass = 'bg-amber-100 hover:bg-amber-200 text-amber-800 border border-amber-300';
+            } else if (u.role === 'SUPER_ADMIN' && u.notifyEnabled === false) {
+                notifyText = '通知靜音';
+                badgeText = '已靜音';
+                btnClass = 'bg-slate-200 hover:bg-slate-300 text-slate-700';
+            }
+
+            if (notifyBtn) {
+                if (isAdminAccount && !state.previewRole) {
+                    notifyBtn.className = `p-2 sm:p-2.5 rounded-xl transition flex items-center gap-1.5 text-xs font-semibold ${btnClass}`;
+                    if (notifyLabel) notifyLabel.textContent = notifyText;
+                } else {
+                    notifyBtn.classList.add('hidden');
+                }
+            }
+            if (mNotifyBtn) {
+                if (isAdminAccount && !state.previewRole) {
+                    mNotifyBtn.classList.remove('hidden');
+                    if (mNotifyBadge) mNotifyBadge.textContent = badgeText;
+                } else {
+                    mNotifyBtn.classList.add('hidden');
+                }
+            }
+
+            const deputyBanner = document.getElementById('deputy-status-banner');
+            const deputyBannerText = document.getElementById('deputy-status-banner-text');
+            if (deputyBanner && deputyBannerText) {
+                const delegators = getActiveDelegatorsForCurrentUser();
+                const parts = [];
+                if (u.onLeave === true && !state.previewRole) {
+                    const myDep = getUserById(u.deputyUserId);
+                    parts.push(`您目前為「請假代理模式」，LINE 通知與權限已暫時轉交給【${myDep ? myDep.name : '備援管理員'}】`);
+                }
+                if (delegators.length > 0) {
+                    const names = delegators.map(d => `${d.name}（${(ROLES[d.role] || ROLES.GENERAL_USER).label}）`).join('、');
+                    parts.push(`代理職務生效中：您正暫代【${names}】之系統審核權限與 LINE 通知`);
+                }
+                if (parts.length > 0) {
+                    deputyBanner.classList.remove('hidden');
+                    deputyBannerText.textContent = parts.join(' ｜ ');
+                } else {
+                    deputyBanner.classList.add('hidden');
                 }
             }
         }
@@ -4481,10 +4583,26 @@
                                         </div>
                                         <div class="flex flex-wrap items-center gap-2">
                                             <span class="px-3 py-1 rounded-full text-xs font-semibold border ${rInfo.badgeClass}">${rInfo.label}</span>
+                                            ${u.role === 'SUPER_ADMIN' ? (u.notifyEnabled === false
+                                                ? '<span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 border border-slate-200 text-[11px] font-semibold">日常通知靜音</span>'
+                                                : '<span class="px-2.5 py-1 rounded-full bg-sky-50 text-sky-700 border border-sky-200 text-[11px] font-semibold">接收日常通知</span>') : ''}
+                                            ${u.role !== 'GENERAL_USER' && u.onLeave === true ? (() => {
+                                                const dep = getUserById(u.deputyUserId);
+                                                return `<span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-300 text-[11px] font-semibold">請假中（代理：${escapeHtml(dep ? dep.name : '備援')}）</span>`;
+                                            })() : ''}
+                                            ${u.role !== 'GENERAL_USER' && !u.onLeave && u.deputyUserId ? (() => {
+                                                const dep = getUserById(u.deputyUserId);
+                                                return dep ? `<span class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-medium">代理人：${escapeHtml(dep.name)}</span>` : '';
+                                            })() : ''}
                                             ${u.hasPin
                                                 ? '<span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-semibold">已設 PIN</span>'
                                                 : '<span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-500 text-[11px] font-medium">未設 PIN</span>'
                                             }
+                                            ${u.role !== 'GENERAL_USER' ? `
+                                                <button type="button" onclick="openNotifyAndLeaveModal('${escapeHtml(u.id)}')" class="px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-semibold transition flex items-center gap-1" title="設定 LINE 通知開關與請假職務代理">
+                                                    <i data-lucide="bell-ring" class="w-3.5 h-3.5"></i> 通知／代班
+                                                </button>
+                                            ` : ''}
                                             <button type="button" onclick="openUserPinModal('${escapeHtml(u.id)}')" class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold transition flex items-center gap-1" title="設定 PWA 免跳轉登入 PIN 碼">
                                                 <i data-lucide="key-round" class="w-3.5 h-3.5"></i> ${u.hasPin ? '重設 PIN' : '設定 PIN'}
                                             </button>
@@ -6349,6 +6467,169 @@
         }
 
         /* --- 總管理者考核任用彈窗 --- */
+        function openNotifyAndLeaveModal(targetUserId) {
+            if (!state.currentUser) return;
+            const uid = targetUserId || state.currentUser.id;
+            const target = getUserById(uid);
+            if (!target) return;
+            const isSelf = String(target.id) === String(state.currentUser.id);
+            if (!isRealSuperAdmin() && !isSelf) {
+                showToast('僅總管理者可調整其他成員的通知與代理設定。', 'error');
+                return;
+            }
+            if (target.role === 'GENERAL_USER') {
+                showToast('一般工程師不接收管理層 LINE 推播通知。', 'info');
+                return;
+            }
+
+            const rInfo = ROLES[target.role] || ROLES.GENERAL_USER;
+            const notifyEnabled = target.notifyEnabled !== false;
+            const onLeave = target.onLeave === true;
+            const currentDeputyId = String(target.deputyUserId || '');
+
+            const candidates = state.users
+                .filter(u => u && u.approvalStatus !== 'PENDING' && u.active !== false && String(u.id) !== String(target.id))
+                .sort((a, b) => {
+                    const aAdmin = a.role !== 'GENERAL_USER' ? 0 : 1;
+                    const bAdmin = b.role !== 'GENERAL_USER' ? 0 : 1;
+                    if (aAdmin !== bAdmin) return aAdmin - bAdmin;
+                    return String(a.name || '').localeCompare(String(b.name || ''), 'zh-Hant');
+                });
+
+            openModal(`
+                <div class="p-6 border-b border-slate-100 flex items-center justify-between">
+                    <div>
+                        <h3 class="font-bold text-slate-900 text-lg">通知設定與請假職務代理</h3>
+                        <p class="text-xs text-slate-500 mt-0.5">分權推播路由・請假期間自動轉寄 LINE 並暫時授與審核權限</p>
+                    </div>
+                    <button type="button" onclick="closeModal()" class="p-1.5 rounded-xl hover:bg-slate-100 text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+                </div>
+                <div class="p-6 space-y-4">
+                    <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
+                        <div>
+                            <div class="font-bold text-slate-900 text-sm">${escapeHtml(target.name)}</div>
+                            <div class="text-xs text-slate-500 mt-0.5">${escapeHtml(target.dept || '')}</div>
+                        </div>
+                        <span class="px-3 py-1 rounded-full text-xs font-semibold border ${rInfo.badgeClass}">${rInfo.label}</span>
+                    </div>
+
+                    ${target.role === 'SUPER_ADMIN' ? `
+                        <label class="flex items-start gap-3 p-3.5 rounded-2xl border border-slate-200 hover:bg-slate-50 cursor-pointer transition">
+                            <input id="f-nl-notify-enabled" type="checkbox" ${notifyEnabled ? 'checked' : ''} class="mt-0.5 w-4 h-4 rounded accent-line">
+                            <div class="text-xs">
+                                <div class="font-bold text-slate-800">接收日常借還與校正 LINE 通知</div>
+                                <div class="text-slate-500 mt-0.5 leading-relaxed">取消勾選後，日常借出／歸還／校正推播將不再打擾您；但「新成員加入審核」及「無人接收時的備援通知」仍會送達。</div>
+                            </div>
+                        </label>
+                    ` : `
+                        <div class="p-3.5 rounded-2xl bg-sky-50/70 border border-sky-200 text-xs text-sky-900 leading-relaxed">
+                            <span class="font-bold">分權接收範圍：</span>
+                            ${target.role === 'INSTRUMENT_ADMIN'
+                                ? '儀器管理者僅接收「儀器借出、預借、取件、歸還驗收」通知。'
+                                : '校正管理員僅接收「儀器校正到期、逾期與校正紀錄異動」通知。'}
+                        </div>
+                    `}
+
+                    <label class="flex items-start gap-3 p-3.5 rounded-2xl border border-amber-200 bg-amber-50/50 hover:bg-amber-50 cursor-pointer transition">
+                        <input id="f-nl-on-leave" type="checkbox" ${onLeave ? 'checked' : ''} class="mt-0.5 w-4 h-4 rounded accent-amber-600">
+                        <div class="text-xs">
+                            <div class="font-bold text-amber-900">開啟請假代理模式</div>
+                            <div class="text-amber-800/80 mt-0.5 leading-relaxed">開啟後，您的 LINE 通知將自動轉發給下方指定代理人，且代理人會<strong>同時暫時取得您的系統審核與管理權限</strong>，直到您取消請假為止。</div>
+                        </div>
+                    </label>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">指定職務代理人</label>
+                        <select id="f-nl-deputy" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:border-line">
+                            <option value="">（未指定：請假時將改由在班總管理者備援）</option>
+                            ${candidates.map(c => {
+                                const cRole = (ROLES[c.role] || ROLES.GENERAL_USER).label;
+                                return `<option value="${escapeHtml(c.id)}" ${String(c.id) === currentDeputyId ? 'selected' : ''}>${escapeHtml(c.name)}（${escapeHtml(cRole)}${c.onLeave ? '・目前請假中' : ''}）</option>`;
+                            }).join('')}
+                        </select>
+                    </div>
+
+                    <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">取消</button>
+                        <button type="button" onclick="submitNotifyAndLeaveSettings('${escapeHtml(target.id)}', this)" class="px-5 py-2.5 rounded-xl bg-line hover:bg-line-dark text-white text-xs font-semibold shadow-sm">儲存設定</button>
+                    </div>
+                </div>
+            `);
+        }
+
+        async function submitNotifyAndLeaveSettings(userId, triggerBtn = null) {
+            const target = getUserById(userId);
+            if (!target) return;
+            const notifyCheckbox = document.getElementById('f-nl-notify-enabled');
+            const notifyEnabled = notifyCheckbox ? notifyCheckbox.checked : (target.notifyEnabled !== false);
+            const onLeave = !!document.getElementById('f-nl-on-leave')?.checked;
+            const deputyUserId = String(document.getElementById('f-nl-deputy')?.value || '').trim();
+
+            if (onLeave && deputyUserId && deputyUserId === String(userId)) {
+                showToast('職務代理人不可指定為自己。', 'warning');
+                return;
+            }
+
+            const deputyObj = deputyUserId ? getUserById(deputyUserId) : null;
+            const auditLog = {
+                id: 'LOG-' + Date.now(),
+                time: formatNowDateTime(),
+                actor: state.currentUser.name,
+                action: `更新「${target.name}」通知／請假代理設定`,
+                note: `${target.role === 'SUPER_ADMIN' ? (notifyEnabled ? '開啟日常通知' : '靜音日常通知') + '；' : ''}${onLeave ? '請假中' : '在班'}${deputyObj ? '；代理人：' + deputyObj.name : ''}`
+            };
+
+            const applyLocalUpdate = () => {
+                state.users.forEach(u => {
+                    if (!u) return;
+                    if (String(u.id) === String(userId) || (target.lineId && u.lineId && String(u.lineId) === String(target.lineId))) {
+                        u.notifyEnabled = notifyEnabled;
+                        u.onLeave = onLeave;
+                        u.deputyUserId = deputyUserId;
+                    }
+                });
+                if (state.currentUser && (String(state.currentUser.id) === String(userId) || (target.lineId && state.currentUser.lineId && String(state.currentUser.lineId) === String(target.lineId)))) {
+                    state.currentUser.notifyEnabled = notifyEnabled;
+                    state.currentUser.onLeave = onLeave;
+                    state.currentUser.deputyUserId = deputyUserId;
+                }
+                state.auditLogs.unshift(auditLog);
+            };
+
+            await withActionLock('notify_leave_' + userId, triggerBtn, async () => {
+                if (isCloudMode()) {
+                    try {
+                        const res = await cloudApiCall('updateNotificationSettings', {
+                            userId,
+                            notifyEnabled,
+                            onLeave,
+                            deputyUserId,
+                            auditLog
+                        });
+                        if (!res || !res.ok) {
+                            showToast((res && res.error) ? res.error : '設定儲存失敗', 'error');
+                            return;
+                        }
+                        applyLocalUpdate();
+                        closeModal();
+                        syncUserHeaderAndSwitches();
+                        renderNavigation();
+                        renderCurrentView();
+                        showToast('通知與請假代理設定已同步至雲端！', 'success');
+                    } catch (err) {
+                        showToast(`儲存失敗：${err.message}`, 'error');
+                    }
+                } else {
+                    applyLocalUpdate();
+                    closeModal();
+                    syncUserHeaderAndSwitches();
+                    renderNavigation();
+                    renderCurrentView();
+                    showToast('通知與請假代理設定已更新！', 'success');
+                }
+            });
+        }
+
         function openUserPinModal(userId) {
             if (!isRealSuperAdmin()) {
                 showToast('僅總管理者可設定成員的 PWA 登入 PIN 碼。', 'error');
