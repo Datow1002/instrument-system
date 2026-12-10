@@ -108,25 +108,21 @@
                         </svg>
                         使用LINE登入
                     </button>
-                    <button type="button" onclick="togglePwaOtpLoginPanel()" class="w-full py-2.5 px-4 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold transition flex items-center justify-center gap-2 text-xs">
-                        <i data-lucide="smartphone" class="w-4 h-4 text-slate-600"></i>
-                        <span>PWA 桌面捷徑免跳轉登入（LINE 驗證碼）</span>
+                    <button type="button" onclick="togglePwaPinLoginPanel()" class="w-full py-2.5 px-4 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold transition flex items-center justify-center gap-2 text-xs">
+                        <i data-lucide="key-round" class="w-4 h-4 text-slate-600"></i>
+                        <span>PWA 桌面捷徑免跳轉登入（姓名 + PIN 碼）</span>
                     </button>
 
-                    <!-- PWA 專用：LINE 6 碼驗證碼免跳轉登入（登入後自動記住 30 天） -->
-                    <div id="pwa-otp-login-panel" class="hidden rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-3 text-left">
+                    <!-- PWA 專用：姓名 + 4~6 位數 PIN 碼免跳轉登入（登入後自動記住 30 天） -->
+                    <div id="pwa-pin-login-panel" class="hidden rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-3 text-left">
                         <div class="text-[11px] text-slate-600 leading-relaxed">
-                            已審核通過的同仁可直接收 LINE 6 碼驗證碼登入，<strong>全程不跳離桌面 App</strong>，並自動記住登入狀態 30 天。
+                            已審核並由管理員設定 PIN 碼的同仁，直接輸入姓名與 PIN 碼即可登入，<strong>全程不跳離桌面 App</strong>，並自動記住登入狀態 30 天。
                         </div>
-                        <div class="flex gap-2">
-                            <input id="pwa-otp-name" type="text" placeholder="請輸入您的系統登記姓名" class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:border-line">
-                            <button id="btn-pwa-send-otp" type="button" onclick="requestPwaOtpCode()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shrink-0 transition">寄驗證碼</button>
-                        </div>
-                        <div id="pwa-otp-verify-step" class="hidden space-y-2 pt-1 border-t border-slate-200/80">
-                            <div id="pwa-otp-hint" class="text-[11px] text-emerald-700 font-semibold"></div>
+                        <div class="space-y-2">
+                            <input id="pwa-pin-name" type="text" placeholder="請輸入系統登記姓名（例：詹沄叡）" onkeydown="if(event.key==='Enter'){const p=document.getElementById('pwa-pin-code');if(p)p.focus();}" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:border-line">
                             <div class="flex gap-2">
-                                <input id="pwa-otp-code" type="text" inputmode="numeric" maxlength="6" placeholder="輸入 LINE 收到的 6 位數字" class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-mono tracking-widest focus:outline-none focus:border-line">
-                                <button id="btn-pwa-verify-otp" type="button" onclick="verifyPwaOtpCode()" class="px-4 py-2 rounded-xl bg-line hover:bg-line-dark text-white text-xs font-semibold shrink-0 transition">確認登入</button>
+                                <input id="pwa-pin-code" type="password" inputmode="numeric" maxlength="6" placeholder="輸入 4–6 位數 PIN 碼" onkeydown="if(event.key==='Enter')loginWithPwaPin()" class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-mono tracking-widest focus:outline-none focus:border-line">
+                                <button id="btn-pwa-pin-login" type="button" onclick="loginWithPwaPin()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shrink-0 transition">PIN 登入</button>
                             </div>
                         </div>
                     </div>
@@ -1879,66 +1875,39 @@
             }
         }
 
-        function togglePwaOtpLoginPanel() {
-            const panel = document.getElementById('pwa-otp-login-panel');
+        function togglePwaPinLoginPanel() {
+            const panel = document.getElementById('pwa-pin-login-panel');
             if (!panel) return;
             panel.classList.toggle('hidden');
             if (!panel.classList.contains('hidden')) {
-                const inp = document.getElementById('pwa-otp-name');
+                const inp = document.getElementById('pwa-pin-name');
                 if (inp) inp.focus();
             }
         }
 
-        async function requestPwaOtpCode() {
-            const btn = document.getElementById('btn-pwa-send-otp');
-            const nameInput = document.getElementById('pwa-otp-name');
+        async function loginWithPwaPin() {
+            const btn = document.getElementById('btn-pwa-pin-login');
+            const nameInput = document.getElementById('pwa-pin-name');
+            const pinInput = document.getElementById('pwa-pin-code');
             const name = nameInput ? nameInput.value.trim() : '';
+            const pin = pinInput ? pinInput.value.trim() : '';
             if (!name) {
-                showToast('請先輸入您在系統登記的姓名。', 'warning');
+                showToast('請先輸入系統登記的姓名。', 'warning');
+                return;
+            }
+            if (!/^[0-9]{4,6}$/.test(pin)) {
+                showToast('請輸入 4 至 6 位數字 PIN 碼。', 'warning');
                 return;
             }
             if (!isCloudMode()) {
-                showToast('尚未設定公司雲端 GAS 網址，無法寄送驗證碼。', 'warning');
+                showToast('尚未設定公司雲端 GAS 網址，無法驗證 PIN 碼。', 'warning');
                 return;
             }
-            await withActionLock('pwa_send_otp', btn, async () => {
+            await withActionLock('pwa_pin_login', btn, async () => {
                 try {
-                    const res = await cloudApiCall('requestPwaLoginCode', { name });
-                    if (!res || !res.ok) {
-                        showToast((res && res.error) ? res.error : '寄送驗證碼失敗', 'error');
-                        return;
-                    }
-                    state.pwaOtpUserId = res.userId;
-                    const step = document.getElementById('pwa-otp-verify-step');
-                    const hint = document.getElementById('pwa-otp-hint');
-                    if (step) step.classList.remove('hidden');
-                    if (hint) hint.textContent = `已將 6 位數驗證碼傳送到「${res.maskedName || name}」的 LINE（5 分鐘內有效）`;
-                    const codeInp = document.getElementById('pwa-otp-code');
-                    if (codeInp) { codeInp.value = ''; codeInp.focus(); }
-                    showToast('驗證碼已傳送到您的 LINE，請查看並輸入 6 位數字！', 'success');
-                } catch (err) {
-                    showToast(`寄送失敗：${err.message}`, 'error');
-                }
-            });
-        }
-
-        async function verifyPwaOtpCode() {
-            const btn = document.getElementById('btn-pwa-verify-otp');
-            const codeInput = document.getElementById('pwa-otp-code');
-            const code = codeInput ? codeInput.value.trim() : '';
-            if (!state.pwaOtpUserId) {
-                showToast('請先點選「寄驗證碼」取得 LINE 驗證碼。', 'warning');
-                return;
-            }
-            if (!/^\d{6}$/.test(code)) {
-                showToast('請輸入 6 位數字驗證碼。', 'warning');
-                return;
-            }
-            await withActionLock('pwa_verify_otp', btn, async () => {
-                try {
-                    const res = await cloudApiCall('verifyPwaLoginCode', { userId: state.pwaOtpUserId, code });
+                    const res = await cloudApiCall('loginWithPin', { name, pin });
                     if (!res || !res.ok || !res.user) {
-                        showToast((res && res.error) ? res.error : '驗證碼錯誤或已過期', 'error');
+                        showToast((res && res.error) ? res.error : 'PIN 碼驗證失敗', 'error');
                         return;
                     }
                     await syncFromCloud(true);
@@ -1947,12 +1916,14 @@
                         showPendingApprovalScreen(freshUser);
                         return;
                     }
+                    if (pinInput) pinInput.value = '';
                     state.pendingUser = null;
                     state.currentUser = freshUser;
                     savePwaSession(freshUser);
                     enterMainApp();
+                    showToast(`歡迎回來，${freshUser.name}！已記住此裝置登入狀態 30 天。`, 'success');
                 } catch (err) {
-                    showToast(`驗證失敗：${err.message}`, 'error');
+                    showToast(err.message || 'PIN 碼登入失敗', 'error');
                 }
             });
         }
@@ -4388,6 +4359,13 @@
                                         </div>
                                         <div class="flex flex-wrap items-center gap-2">
                                             <span class="px-3 py-1 rounded-full text-xs font-semibold border ${rInfo.badgeClass}">${rInfo.label}</span>
+                                            ${u.hasPin
+                                                ? '<span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-semibold">已設 PIN</span>'
+                                                : '<span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-500 text-[11px] font-medium">未設 PIN</span>'
+                                            }
+                                            <button type="button" onclick="openUserPinModal('${escapeHtml(u.id)}')" class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold transition flex items-center gap-1" title="設定 PWA 免跳轉登入 PIN 碼">
+                                                <i data-lucide="key-round" class="w-3.5 h-3.5"></i> ${u.hasPin ? '重設 PIN' : '設定 PIN'}
+                                            </button>
                                             ${!isSelf ? `
                                                 <button type="button" onclick="openAppointModal('${escapeHtml(u.id)}')" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">考核任用調整</button>
                                                 <button type="button" onclick="openDeleteUserModal('${escapeHtml(u.id)}', false)" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold transition flex items-center gap-1" title="刪除此人員帳號">
@@ -6249,6 +6227,124 @@
         }
 
         /* --- 總管理者考核任用彈窗 --- */
+        function openUserPinModal(userId) {
+            if (!isSuperAdmin()) {
+                showToast('僅總管理者可設定成員的 PWA 登入 PIN 碼。', 'error');
+                return;
+            }
+            const user = getUserById(userId);
+            if (!user) return;
+            openModal('設定 PWA 免跳轉登入 PIN 碼', `
+                <div class="space-y-4">
+                    <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+                        <div class="font-bold text-slate-900 text-sm">${escapeHtml(user.name)}</div>
+                        <div class="text-xs text-slate-500 mt-0.5">${escapeHtml(user.dept || '')} • 目前狀態：${user.hasPin ? '<span class="text-emerald-700 font-semibold">已設定 PIN 碼</span>' : '尚未設定 PIN 碼'}</div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">輸入新的 4 至 6 位數字 PIN 碼 *</label>
+                        <input id="f-user-pin" type="password" inputmode="numeric" maxlength="6" placeholder="例如：1234 或 080888" onkeydown="if(event.key==='Enter')submitUserPin('${escapeHtml(user.id)}')" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono tracking-widest focus:outline-none focus:border-line">
+                        <p class="text-[11px] text-slate-500 mt-1.5">設定後，該成員於手機桌面 PWA 捷徑可直接以「姓名 + PIN 碼」登入，完全不需跳轉 LINE；PIN 碼僅存於雲端後端驗證，不會在前端顯示。</p>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                        ${user.hasPin ? `
+                            <button type="button" onclick="clearUserPin('${escapeHtml(user.id)}', this)" class="px-3.5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold transition">清除 PIN 碼</button>
+                        ` : '<span></span>'}
+                        <div class="flex gap-2">
+                            <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">取消</button>
+                            <button type="button" onclick="submitUserPin('${escapeHtml(user.id)}', this)" class="px-5 py-2.5 rounded-xl bg-line hover:bg-line-dark text-white text-xs font-semibold shadow-sm">儲存 PIN 碼</button>
+                        </div>
+                    </div>
+                </div>
+            `);
+            setTimeout(() => {
+                const inp = document.getElementById('f-user-pin');
+                if (inp) inp.focus();
+            }, 60);
+        }
+
+        async function submitUserPin(userId, triggerBtn = null) {
+            if (!isSuperAdmin()) return;
+            const user = getUserById(userId);
+            if (!user) return;
+            const pin = (document.getElementById('f-user-pin')?.value || '').trim();
+            if (!/^[0-9]{4,6}$/.test(pin)) {
+                showToast('PIN 碼必須為 4 到 6 位純數字。', 'warning');
+                return;
+            }
+            const auditLog = {
+                id: 'LOG-' + Date.now(),
+                time: formatNowTime(),
+                actor: state.currentUser.name,
+                action: `設定「${user.name}」的 PWA 登入 PIN 碼`,
+                note: '由總管理者核發/重設'
+            };
+            await withActionLock('set_pin_' + userId, triggerBtn, async () => {
+                if (isCloudMode()) {
+                    try {
+                        const res = await cloudApiCall('setUserPin', { userId, pin, auditLog });
+                        if (!res || !res.ok) {
+                            showToast((res && res.error) ? res.error : 'PIN 碼儲存失敗', 'error');
+                            return;
+                        }
+                        user.hasPin = true;
+                        state.auditLogs.unshift(auditLog);
+                        saveToLocalStorage();
+                        closeModal();
+                        renderCurrentView();
+                        showToast(`已成功為「${user.name}」設定 PWA 登入 PIN 碼！`, 'success');
+                    } catch (err) {
+                        showToast(`儲存失敗：${err.message}`, 'error');
+                    }
+                } else {
+                    user.hasPin = true;
+                    state.auditLogs.unshift(auditLog);
+                    saveToLocalStorage();
+                    closeModal();
+                    renderCurrentView();
+                    showToast(`已設定「${user.name}」的 PIN 碼（本機測試模式）。`, 'success');
+                }
+            });
+        }
+
+        async function clearUserPin(userId, triggerBtn = null) {
+            if (!isSuperAdmin()) return;
+            const user = getUserById(userId);
+            if (!user) return;
+            const auditLog = {
+                id: 'LOG-' + Date.now(),
+                time: formatNowTime(),
+                actor: state.currentUser.name,
+                action: `清除「${user.name}」的 PWA 登入 PIN 碼`,
+                note: '停用 PIN 碼免跳轉登入'
+            };
+            await withActionLock('clear_pin_' + userId, triggerBtn, async () => {
+                if (isCloudMode()) {
+                    try {
+                        const res = await cloudApiCall('setUserPin', { userId, pin: '', auditLog });
+                        if (!res || !res.ok) {
+                            showToast((res && res.error) ? res.error : '清除 PIN 碼失敗', 'error');
+                            return;
+                        }
+                        user.hasPin = false;
+                        state.auditLogs.unshift(auditLog);
+                        saveToLocalStorage();
+                        closeModal();
+                        renderCurrentView();
+                        showToast(`已清除「${user.name}」的 PIN 碼。`, 'info');
+                    } catch (err) {
+                        showToast(`清除失敗：${err.message}`, 'error');
+                    }
+                } else {
+                    user.hasPin = false;
+                    state.auditLogs.unshift(auditLog);
+                    saveToLocalStorage();
+                    closeModal();
+                    renderCurrentView();
+                    showToast(`已清除「${user.name}」的 PIN 碼。`, 'info');
+                }
+            });
+        }
+
         function openAppointModal(userId) {
             const target = getUserById(userId);
             if (!target) return;
