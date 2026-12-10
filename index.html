@@ -2448,6 +2448,9 @@
                             <select onchange="state.filters.category=this.value; renderInventoryCardsOnly();" class="px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-medium bg-white focus:outline-none focus:border-line">
                                 ${categories.map(c => `<option value="${escapeHtml(c)}" ${state.filters.category === c ? 'selected' : ''}>${c === 'ALL' ? '全部分類' : escapeHtml(c)}</option>`).join('')}
                             </select>
+                            <button type="button" onclick="openBatchBorrowModal('', 'RESERVE')" class="px-3.5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold flex items-center gap-1.5 transition shadow-sm">
+                                <i data-lucide="layers" class="w-4 h-4"></i> 一次借多樣
+                            </button>
                             ${hasPermission('MANAGE_INSTRUMENTS') ? `
                                 <button type="button" onclick="exportInventoryCSV()" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition" title="匯出儀器總表 CSV">
                                     <i data-lucide="download" class="w-4 h-4"></i> 匯出 CSV
@@ -3109,34 +3112,404 @@
         }
 
         function openQuickReservePickerModal(presetDate) {
-            const availList = getActiveInstruments().filter(i => i.status !== 'DISABLED');
             const targetDate = presetDate || getDateOffset(1);
+            const mode = targetDate === getDateOffset(0) ? 'BORROW' : 'RESERVE';
+            openBatchBorrowModal(targetDate, mode);
+        }
+
+        /**
+         * ====================================================================
+         * 多樣儀器批次借出 / 預借申請彈窗 (送出時合併為單一 LINE 通知)
+         * ====================================================================
+         */
+        let batchBorrowSelection = new Map(); // instId -> qty
+
+        function applyBatchDatePreset(preset) {
+            const startInput = document.getElementById('batch-start-date');
+            const dueInput = document.getElementById('batch-due-date');
+            if (!startInput || !dueInput) return;
+            const today = getDateOffset(0);
+            if (preset === 'TODAY') {
+                startInput.value = today;
+                dueInput.value = today;
+            } else if (preset === 'TOMORROW_3') {
+                startInput.value = getDateOffset(1);
+                dueInput.value = getDateOffset(3);
+            } else if (preset === 'TOMORROW_5') {
+                startInput.value = getDateOffset(1);
+                dueInput.value = getDateOffset(5);
+            } else if (preset === 'NEXT_WEEK') {
+                const now = new Date();
+                const day = now.getDay();
+                const daysUntilMon = day === 0 ? 1 : (8 - day);
+                startInput.value = getDateOffset(daysUntilMon);
+                dueInput.value = getDateOffset(daysUntilMon + 4);
+            }
+            refreshBatchInstrumentList();
+        }
+
+        function switchBatchModeTab(mode) {
+            const startInput = document.getElementById('batch-start-date');
+            const dueInput = document.getElementById('batch-due-date');
+            if (!startInput || !dueInput) return;
+            const today = getDateOffset(0);
+            if (mode === 'BORROW') {
+                startInput.value = today;
+                if (dueInput.value < today) dueInput.value = getDateOffset(2);
+            } else {
+                if (startInput.value <= today) {
+                    startInput.value = getDateOffset(1);
+                    dueInput.value = getDateOffset(3);
+                }
+            }
+            refreshBatchInstrumentList();
+        }
+
+        function toggleBatchInstrumentSelect(instId, checked, maxAvail) {
+            if (checked) {
+                batchBorrowSelection.set(instId, Math.min(Math.max(1, batchBorrowSelection.get(instId) || 1), maxAvail));
+            } else {
+                batchBorrowSelection.delete(instId);
+            }
+            refreshBatchSummaryAndSubmit();
+        }
+
+        function updateBatchInstrumentQty(instId, rawVal, maxAvail) {
+            const qty = Math.min(Math.max(1, parseInt(rawVal, 10) || 1), maxAvail);
+            if (batchBorrowSelection.has(instId)) {
+                batchBorrowSelection.set(instId, qty);
+            }
+            refreshBatchSummaryAndSubmit();
+        }
+
+        function openBatchBorrowModal(presetStartDate = '', preferredMode = 'RESERVE') {
+            batchBorrowSelection = new Map();
+            const today = getDateOffset(0);
+            const defaultStart = presetStartDate || (preferredMode === 'BORROW' ? today : getDateOffset(1));
+            const defaultEnd = (preferredMode === 'BORROW' && defaultStart === today)
+                ? getDateOffset(2, defaultStart)
+                : getDateOffset(3, defaultStart);
+
             openModal(`
-                <div class="p-6 border-b border-slate-100 flex items-center justify-between">
-                    <h3 class="font-bold text-slate-900 text-lg">選擇要預借的儀器</h3>
+                <div class="p-5 sm:p-6 border-b border-slate-100 flex items-center justify-between">
+                    <div>
+                        <h3 class="font-bold text-slate-900 text-lg flex items-center gap-2">
+                            <i data-lucide="layers" class="w-5 h-5 text-purple-600"></i> 多樣儀器一次申請（預借 / 借出）
+                        </h3>
+                        <p class="text-[11px] text-slate-500 mt-0.5">可同時勾選多台儀器一次送出，LINE 推播將自動合併為同一則簡潔通知</p>
+                    </div>
                     <button type="button" onclick="closeModal()" class="p-1.5 rounded-xl hover:bg-slate-100 text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
                 </div>
-                <div class="p-6 space-y-3 max-h-[70vh] overflow-y-auto">
-                    <div class="text-xs text-slate-500">預計取件起始日：<strong class="font-mono text-purple-700">${escapeHtml(targetDate)}</strong></div>
-                    ${availList.length === 0 ? `
-                        <div class="py-8 text-center text-xs text-slate-400">尚無可預借之儀器</div>
-                    ` : availList.map(inst => {
-                        const avail = checkRangeAvailability(inst.id, targetDate, targetDate, 1);
-                        return `
-                            <div class="p-3.5 rounded-2xl border border-slate-200 flex items-center justify-between gap-3">
-                                <div class="min-w-0">
-                                    <div class="font-mono text-xs font-bold text-slate-900">${escapeHtml(inst.id)} <span class="text-slate-400 font-normal">[${escapeHtml(inst.location)}]</span></div>
-                                    <div class="text-xs text-slate-700 truncate">${escapeHtml(inst.name)}</div>
-                                    ${!avail.ok
-                                        ? `<div class="text-[10px] text-amber-700 mt-0.5">⚠️ 該日已借滿，點選後可改選其他日期</div>`
-                                        : `<div class="text-[10px] text-emerald-600 mt-0.5">✓ 該日可預借${avail.totalQty > 1 ? ` (剩 ${avail.availableQty}/${avail.totalQty})` : ''}</div>`}
-                                </div>
-                                <button type="button" onclick="openBorrowModal('${escapeHtml(inst.id)}', '${escapeHtml(targetDate)}', '${targetDate === getDateOffset(0) ? 'BORROW' : 'RESERVE'}')" class="px-3.5 py-2 rounded-xl ${targetDate === getDateOffset(0) ? 'bg-line hover:bg-line-dark' : 'bg-purple-600 hover:bg-purple-700'} text-white text-xs font-semibold shrink-0">${targetDate === getDateOffset(0) ? '借用' : '預借'}</button>
-                            </div>
-                        `;
-                    }).join('')}
-                </div>
+                <form onsubmit="submitBatchBorrowRequest(event)" class="p-5 sm:p-6 space-y-4 max-h-[82vh] overflow-y-auto">
+                    <!-- 模式切換 -->
+                    <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-2xl text-xs font-bold">
+                        <button id="batch-tab-reserve" type="button" onclick="switchBatchModeTab('RESERVE')" class="py-2 rounded-xl transition">📅 提前預借 (最常用)</button>
+                        <button id="batch-tab-borrow" type="button" onclick="switchBatchModeTab('BORROW')" class="py-2 rounded-xl transition">📦 當日即時借出</button>
+                    </div>
+
+                    <!-- 快捷日期按鈕 -->
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="text-[11px] text-slate-400 font-semibold mr-1">快速帶入：</span>
+                        <button type="button" onclick="applyBatchDatePreset('TOMORROW_3')" class="px-2.5 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-700 text-[11px] font-semibold transition">明起 3 天</button>
+                        <button type="button" onclick="applyBatchDatePreset('TOMORROW_5')" class="px-2.5 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-700 text-[11px] font-semibold transition">明起 5 天</button>
+                        <button type="button" onclick="applyBatchDatePreset('NEXT_WEEK')" class="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 text-[11px] font-semibold transition">下週一～五</button>
+                        <button type="button" onclick="applyBatchDatePreset('TODAY')" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[11px] font-semibold transition">當日借還</button>
+                    </div>
+
+                    <!-- 起訖日期 -->
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">預計取件 / 預借日 *</label>
+                            <input id="batch-start-date" type="date" required value="${defaultStart}" min="${today}" onchange="refreshBatchInstrumentList()" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-line">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">預計歸還日期 *</label>
+                            <input id="batch-due-date" type="date" required value="${defaultEnd}" min="${today}" onchange="refreshBatchInstrumentList()" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-line">
+                        </div>
+                    </div>
+
+                    <!-- 勾選儀器清單 -->
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <label class="text-xs font-bold text-slate-800">勾選欲申請的儀器（可複選）*</label>
+                            <span id="batch-selected-count" class="px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-700 text-[11px] font-bold">已選 0 項</span>
+                        </div>
+                        <input id="batch-search-input" type="text" placeholder="快速篩選儀器名稱、編號或儲位..." oninput="refreshBatchInstrumentList()" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-line">
+                        <div id="batch-inst-list" class="space-y-1.5 max-h-52 overflow-y-auto pr-1"></div>
+                    </div>
+
+                    <!-- 若有勾選到校正逾期儀器，顯示確認框 -->
+                    <div id="batch-overdue-warn" class="hidden bg-rose-50 border border-rose-300 rounded-2xl p-3 space-y-1.5 text-xs text-rose-800">
+                        <div class="font-bold flex items-center gap-1.5 text-rose-700">
+                            <i data-lucide="alert-octagon" class="w-4 h-4 shrink-0"></i> 注意：所選儀器中包含「已逾校正效期」設備
+                        </div>
+                        <label class="flex items-center gap-2 font-semibold cursor-pointer">
+                            <input id="batch-overdue-confirm" type="checkbox" onchange="refreshBatchSummaryAndSubmit()" class="rounded text-rose-600 focus:ring-rose-500">
+                            <span>我已知悉上述校正逾期風險，仍確認送出批次申請</span>
+                        </label>
+                    </div>
+
+                    <!-- 共用專案代號與用途 -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">專案代號 / 工單編號 *</label>
+                            <input id="batch-project" type="text" required placeholder="例如：1153033 / 中美案" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-line">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">借用用途與地點 *</label>
+                            <input id="batch-purpose" type="text" required placeholder="例如：潔淨室確效測試..." class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-line">
+                        </div>
+                    </div>
+
+                    <div id="batch-mode-hint" class="rounded-xl p-3 text-xs font-medium"></div>
+
+                    <div class="flex justify-end gap-2 pt-1">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold">取消</button>
+                        <button id="btn-submit-batch" type="submit" disabled class="px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-sm font-semibold opacity-50 cursor-not-allowed">請先勾選儀器</button>
+                    </div>
+                </form>
             `);
+            refreshBatchInstrumentList();
+        }
+
+        function refreshBatchInstrumentList() {
+            const startInput = document.getElementById('batch-start-date');
+            const dueInput = document.getElementById('batch-due-date');
+            const listEl = document.getElementById('batch-inst-list');
+            const searchEl = document.getElementById('batch-search-input');
+            if (!startInput || !dueInput || !listEl) return;
+
+            const startDate = startInput.value;
+            if (dueInput.min !== startDate) dueInput.min = startDate;
+            if (dueInput.value < startDate) dueInput.value = startDate;
+            const endDate = dueInput.value;
+            const kw = String((searchEl && searchEl.value) || '').trim().toLowerCase();
+
+            const list = getActiveInstruments().filter(inst => {
+                if (inst.status === 'DISABLED') return false;
+                if (!kw) return true;
+                return String(inst.id || '').toLowerCase().includes(kw) ||
+                    String(inst.name || '').toLowerCase().includes(kw) ||
+                    String(inst.location || '').toLowerCase().includes(kw);
+            });
+
+            if (list.length === 0) {
+                listEl.innerHTML = `<div class="py-6 text-center text-xs text-slate-400">找不到符合條件的儀器</div>`;
+                refreshBatchSummaryAndSubmit();
+                return;
+            }
+
+            listEl.innerHTML = list.map(inst => {
+                const avail = checkRangeAvailability(inst.id, startDate, endDate, 1);
+                const cal = getCalibrationStatus(inst);
+                const isCalOverdue = !inst.noCalibration && cal.level === 'OVERDUE';
+                if (!avail.ok && batchBorrowSelection.has(inst.id)) {
+                    batchBorrowSelection.delete(inst.id);
+                }
+                const checked = batchBorrowSelection.has(inst.id);
+                const selQty = batchBorrowSelection.get(inst.id) || 1;
+                return `
+                    <div class="p-2.5 rounded-2xl border ${!avail.ok ? 'border-slate-100 bg-slate-50/70 opacity-60' : (checked ? 'border-purple-400 bg-purple-50/50' : 'border-slate-200 bg-white hover:bg-slate-50')} flex items-center justify-between gap-2.5 transition">
+                        <label class="flex items-start gap-2.5 flex-1 min-w-0 ${avail.ok ? 'cursor-pointer' : 'cursor-not-allowed'}">
+                            <input type="checkbox" ${!avail.ok ? 'disabled' : ''} ${checked ? 'checked' : ''} onchange="toggleBatchInstrumentSelect('${escapeHtml(inst.id)}', this.checked, ${avail.availableQty}); refreshBatchInstrumentList();" class="mt-1 rounded text-purple-600 focus:ring-purple-500">
+                            <div class="min-w-0">
+                                <div class="text-xs font-bold text-slate-900 truncate">
+                                    ${escapeHtml(inst.name)} <span class="font-mono font-normal text-slate-400">(${escapeHtml(inst.id)})</span>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-1.5 mt-0.5 text-[10px]">
+                                    <span class="text-slate-500 font-mono">儲位 ${escapeHtml(inst.location)}</span>
+                                    ${avail.ok
+                                        ? `<span class="text-emerald-600 font-semibold">✓ 可借${avail.totalQty > 1 ? ` (${avail.availableQty}/${avail.totalQty}組)` : ''}</span>`
+                                        : `<span class="text-rose-600 font-semibold">✕ 該時段已借滿</span>`}
+                                    ${isCalOverdue ? `<span class="px-1.5 py-0.2 rounded bg-rose-100 text-rose-700 font-bold">校期逾期</span>` : ''}
+                                </div>
+                            </div>
+                        </label>
+                        ${checked && avail.totalQty > 1 ? `
+                            <div class="flex items-center gap-1 shrink-0">
+                                <span class="text-[10px] text-slate-500">數量</span>
+                                <input type="number" min="1" max="${avail.availableQty}" value="${selQty}" oninput="updateBatchInstrumentQty('${escapeHtml(inst.id)}', this.value, ${avail.availableQty})" class="w-14 px-2 py-1 rounded-lg border border-purple-300 text-xs font-mono text-center bg-white">
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+
+            refreshBatchSummaryAndSubmit();
+        }
+
+        function refreshBatchSummaryAndSubmit() {
+            const countEl = document.getElementById('batch-selected-count');
+            const btn = document.getElementById('btn-submit-batch');
+            const hint = document.getElementById('batch-mode-hint');
+            const overdueBox = document.getElementById('batch-overdue-warn');
+            const overdueChk = document.getElementById('batch-overdue-confirm');
+            const startInput = document.getElementById('batch-start-date');
+            const dueInput = document.getElementById('batch-due-date');
+            const tabRes = document.getElementById('batch-tab-reserve');
+            const tabBor = document.getElementById('batch-tab-borrow');
+            if (!btn || !hint || !startInput || !dueInput) return;
+
+            const today = getDateOffset(0);
+            const startDate = startInput.value;
+            const endDate = dueInput.value;
+            const isReserveMode = startDate > today;
+            const selectedCount = batchBorrowSelection.size;
+
+            if (tabRes && tabBor) {
+                tabRes.className = isReserveMode ? 'py-2 rounded-xl transition bg-purple-600 text-white shadow-sm' : 'py-2 rounded-xl transition text-slate-600 hover:text-slate-900';
+                tabBor.className = !isReserveMode ? 'py-2 rounded-xl transition bg-line text-white shadow-sm' : 'py-2 rounded-xl transition text-slate-600 hover:text-slate-900';
+            }
+            if (countEl) countEl.textContent = `已選 ${selectedCount} 項`;
+
+            let hasOverdueSelected = false;
+            batchBorrowSelection.forEach((qty, instId) => {
+                const inst = getInstrumentById(instId);
+                if (inst && !inst.noCalibration && getCalibrationStatus(inst).level === 'OVERDUE') {
+                    hasOverdueSelected = true;
+                }
+            });
+            if (overdueBox) overdueBox.classList.toggle('hidden', !hasOverdueSelected);
+
+            if (selectedCount === 0) {
+                hint.className = 'rounded-xl p-3 text-xs font-medium bg-slate-100 text-slate-600';
+                hint.textContent = '請從上方清單勾選至少 1 台欲申請的儀器（可同時勾選多樣）。';
+                btn.disabled = true;
+                btn.classList.add('opacity-50', 'cursor-not-allowed');
+                btn.textContent = '請先勾選儀器';
+                return;
+            }
+
+            if (hasOverdueSelected && overdueChk && !overdueChk.checked) {
+                hint.className = 'rounded-xl p-3 text-xs font-semibold bg-rose-50 border border-rose-200 text-rose-700';
+                hint.textContent = '⚠️ 請先勾選上方「已知悉校正逾期風險」確認框。';
+                btn.disabled = true;
+                btn.classList.add('opacity-50', 'cursor-not-allowed');
+                btn.textContent = '請確認校期警示';
+                return;
+            }
+
+            btn.disabled = false;
+            btn.classList.remove('opacity-50', 'cursor-not-allowed');
+            const totalDays = daysBetween(startDate, endDate) + 1;
+            if (isReserveMode) {
+                hint.className = 'rounded-xl p-3 text-xs font-semibold bg-purple-50 border border-purple-200 text-purple-800';
+                hint.textContent = `📅 將一次送出 ${selectedCount} 項【提前預借申請】（${startDate} ~ ${endDate}，共 ${totalDays} 天），並合併為 1 則 LINE 通知。`;
+                btn.className = 'px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-sm font-semibold';
+                btn.textContent = `一次送出預借 (${selectedCount} 項)`;
+            } else {
+                hint.className = 'rounded-xl p-3 text-xs font-semibold bg-emerald-50 border border-emerald-200 text-emerald-800';
+                hint.textContent = `📦 將一次送出 ${selectedCount} 項【當日借出申請】（${startDate} ~ ${endDate}），並合併為 1 則 LINE 通知。`;
+                btn.className = 'px-5 py-2.5 rounded-xl bg-line hover:bg-line-dark text-white text-sm font-semibold';
+                btn.textContent = `一次送出借出 (${selectedCount} 項)`;
+            }
+        }
+
+        async function submitBatchBorrowRequest(e) {
+            e.preventDefault();
+            const submitBtn = document.getElementById('btn-submit-batch');
+            await withActionLock('batch_borrow_submit', submitBtn, async () => {
+                if (batchBorrowSelection.size === 0) {
+                    showToast('請先勾選至少 1 台儀器。', 'warning');
+                    return;
+                }
+                const startDate = document.getElementById('batch-start-date').value;
+                const expectedReturnDate = document.getElementById('batch-due-date').value;
+                const projectCode = document.getElementById('batch-project').value.trim();
+                const purpose = document.getElementById('batch-purpose').value.trim();
+                const today = getDateOffset(0);
+
+                if (expectedReturnDate < startDate) {
+                    showToast('預計歸還日期不可早於取件日期。', 'error');
+                    return;
+                }
+
+                const entries = Array.from(batchBorrowSelection.entries());
+                for (const [instId, qty] of entries) {
+                    const avail = checkRangeAvailability(instId, startDate, expectedReturnDate, qty);
+                    if (!avail.ok) {
+                        const inst = getInstrumentById(instId);
+                        showToast(`${inst ? inst.name : instId} 在所選時段庫存不足或有衝突，請重新確認。`, 'error');
+                        return;
+                    }
+                }
+
+                const batchId = `BAT-${new Date().getFullYear()}-${String(Date.now()).slice(-4)}`;
+                const createdItems = [];
+                let seq = 1;
+
+                for (const [instId, qty] of entries) {
+                    const inst = getInstrumentById(instId);
+                    if (!inst) continue;
+                    const isReservation = startDate > today || getCurrentAvailableQty(inst) < qty;
+                    const reqType = isReservation ? 'RESERVE' : 'BORROW';
+                    const reqId = `${isReservation ? 'RSV' : 'REQ'}-${new Date().getFullYear()}-${String(Date.now()).slice(-4)}${seq}`;
+                    seq += 1;
+
+                    const newReq = {
+                        id: reqId,
+                        batchId: entries.length > 1 ? batchId : '',
+                        type: reqType,
+                        instrumentId: inst.id,
+                        userId: state.currentUser.id,
+                        qty,
+                        projectCode,
+                        purpose,
+                        checkedAccessories: getInstAccessories(inst),
+                        startDate,
+                        expectedReturnDate,
+                        pickupStatus: isReservation ? 'WAITING' : 'PENDING',
+                        status: 'PENDING',
+                        createdAt: formatNowDateTime(),
+                        reviewedBy: null,
+                        reviewedAt: null,
+                        reviewNote: ''
+                    };
+                    state.requests.push(newReq);
+                    if (!isReservation && getInstTotalQty(inst) === 1) {
+                        inst.status = 'PENDING_BORROW';
+                    }
+
+                    if (isCloudMode()) {
+                        try {
+                            await cloudApiCall('submitRequest', { request: newReq, instrument: inst });
+                        } catch (err) {
+                            showToast(`雲端寫入 ${inst.id} 失敗：${err.message}`, 'error');
+                        }
+                    }
+                    createdItems.push({ inst, qty, req: newReq });
+                }
+
+                // 合併為「單一則簡潔 LINE 推播訊息」，避免多樣申請洗版佔用畫面
+                if (canUseLineBot() && createdItems.length > 0) {
+                    const allReserve = createdItems.every(x => x.req.type === 'RESERVE');
+                    const compactList = createdItems
+                        .map((x, i) => `${i + 1}. ${x.inst.name}(${x.inst.id})${x.qty > 1 ? `×${x.qty}` : ''}`)
+                        .join('、');
+                    sendLineBotNotification({
+                        category: allReserve ? 'RESERVE_REQUEST' : 'BORROW_REQUEST',
+                        title: createdItems.length > 1
+                            ? `${allReserve ? '📅 批次預借申請' : '📦 批次借出申請'}（共 ${createdItems.length} 項）`
+                            : (allReserve ? '📅 新儀器提前預借申請' : '📦 新儀器借出申請通知'),
+                        recipients: '儀器管理者、校正報告書管理員',
+                        badgeColor: allReserve ? 'bg-purple-600' : 'bg-sky-600',
+                        lines: [
+                            { label: createdItems.length > 1 ? '批次單號' : '申請單號', value: createdItems.length > 1 ? batchId : createdItems[0].req.id },
+                            { label: '申請人', value: `${state.currentUser.name} (${state.currentUser.dept})` },
+                            { label: '借用期間', value: `${startDate} ~ ${expectedReturnDate}` },
+                            { label: '專案 / 用途', value: `${projectCode}｜${purpose}` },
+                            { label: `儀器 (${createdItems.length}項)`, value: compactList }
+                        ],
+                        footerNote: '多項申請已合併通知，請管理員於系統一次簽核'
+                    });
+                }
+
+                batchBorrowSelection = new Map();
+                closeModal();
+                renderNavigation();
+                renderCurrentView();
+                showToast(`已一次送出 ${createdItems.length} 項儀器申請！`, 'success');
+            });
         }
 
         /**
@@ -3313,6 +3686,42 @@
                             </button>
                         </div>
                         <div class="p-4 space-y-3">
+                            ${(() => {
+                                const batchGroups = new Map();
+                                pending.forEach(r => {
+                                    if (r.batchId) {
+                                        if (!batchGroups.has(r.batchId)) batchGroups.set(r.batchId, []);
+                                        batchGroups.get(r.batchId).push(r);
+                                    }
+                                });
+                                return Array.from(batchGroups.entries())
+                                    .filter(([_, list]) => list.length > 1)
+                                    .map(([bId, list]) => {
+                                        const first = list[0];
+                                        const applicant = getUserById(first.userId);
+                                        return `
+                                            <div class="p-4 rounded-2xl border-2 border-purple-200 bg-purple-50/50 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                                                <div class="space-y-1">
+                                                    <div class="flex items-center gap-2 flex-wrap">
+                                                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-purple-600 text-white">批次申請・共 ${list.length} 項</span>
+                                                        <span class="font-mono text-xs font-bold text-purple-900">${escapeHtml(bId)}</span>
+                                                        <span class="text-xs text-slate-500">申請人：<strong>${escapeHtml(applicant ? applicant.name : first.userId)}</strong>｜${escapeHtml(getReqStartDate(first))} ~ ${escapeHtml(getReqEndDate(first))}</span>
+                                                    </div>
+                                                    <div class="text-xs text-slate-700">
+                                                        ${list.map(r => {
+                                                            const ins = getInstrumentById(r.instrumentId);
+                                                            return `${escapeHtml(ins ? ins.name : r.instrumentId)}${getReqQty(r) > 1 ? `×${getReqQty(r)}` : ''}`;
+                                                        }).join('、')}
+                                                    </div>
+                                                </div>
+                                                <div class="flex items-center gap-2 shrink-0">
+                                                    <button type="button" onclick="batchProcessReview('${escapeHtml(bId)}', 'REJECTED', this)" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold transition">整批駁回</button>
+                                                    <button type="button" onclick="batchProcessReview('${escapeHtml(bId)}', 'APPROVED', this)" class="px-4 py-2 rounded-xl bg-line hover:bg-line-dark text-white text-xs font-semibold transition">整批核准 (合併1則通知)</button>
+                                                </div>
+                                            </div>
+                                        `;
+                                    }).join('');
+                            })()}
                             ${pending.length === 0 ? `
                                 <div class="py-10 text-center text-xs text-slate-400">太棒了！目前所有借出入與預借單據皆已審核完畢。</div>
                             ` : pending.map(req => {
@@ -4733,6 +5142,67 @@
                 renderNavigation();
                 renderCurrentView();
                 showToast(`已完成單據 ${req.id} 審核作業。`, 'success');
+            });
+        }
+
+        /* --- 整批審核 (合併為 1 則 LINE 通知給申請人，避免洗版) --- */
+        async function batchProcessReview(batchId, decision, btnEl) {
+            await withActionLock(`batch_review_${batchId}`, btnEl, async () => {
+                const list = state.requests.filter(r => r && r.batchId === batchId && r.status === 'PENDING');
+                if (list.length === 0) return;
+
+                const first = list[0];
+                const applicant = getUserById(first.userId);
+                const reviewNote = decision === 'APPROVED' ? '整批審核通過' : '整批未通過審核';
+                const summaryNames = [];
+
+                for (const req of list) {
+                    const inst = getInstrumentById(req.instrumentId);
+                    req.status = decision;
+                    req.reviewedBy = state.currentUser.name;
+                    req.reviewedAt = formatNowDateTime();
+                    req.reviewNote = reviewNote;
+
+                    if (inst) {
+                        if (req.type === 'RESERVE') {
+                            req.pickupStatus = decision === 'APPROVED' ? 'WAITING' : 'REJECTED';
+                        } else if (req.type === 'BORROW') {
+                            req.pickupStatus = decision === 'APPROVED' ? 'PICKED_UP' : 'REJECTED';
+                        }
+                        syncInstrumentDerivedStatus(inst);
+                    }
+
+                    if (isCloudMode()) {
+                        try {
+                            await cloudApiCall('processReview', { request: req, instrument: inst });
+                        } catch (err) {
+                            showToast(`雲端審核 ${req.id} 失敗：${err.message}`, 'error');
+                        }
+                    }
+                    summaryNames.push(`${inst ? inst.name : req.instrumentId}(${req.instrumentId})${getReqQty(req) > 1 ? `×${getReqQty(req)}` : ''}`);
+                }
+
+                // 合併為 1 則簡潔 LINE 通知
+                sendLineBotNotification({
+                    category: 'REVIEW_RESULT',
+                    title: decision === 'APPROVED'
+                        ? `✅ 批次儀器申請已核准（共 ${list.length} 項）`
+                        : `❌ 批次儀器申請已被駁回（共 ${list.length} 項）`,
+                    recipients: applicant ? applicant.name : first.userId,
+                    targetLineId: applicant && applicant.lineId ? applicant.lineId : '',
+                    badgeColor: decision === 'APPROVED' ? 'bg-line' : 'bg-rose-600',
+                    lines: [
+                        { label: '批次單號', value: batchId },
+                        { label: '排程期間', value: `${getReqStartDate(first)} ~ ${getReqEndDate(first)}` },
+                        { label: `儀器 (${list.length}項)`, value: summaryNames.map((n, i) => `${i + 1}. ${n}`).join('、') },
+                        { label: '簽核管理員', value: state.currentUser.name }
+                    ],
+                    footerNote: decision === 'APPROVED' ? '請依排程日期前往儲位領取設備' : '如有疑問請聯繫儀器管理員'
+                });
+
+                renderNavigation();
+                renderCurrentView();
+                showToast(`已完成批次 ${batchId}（共 ${list.length} 項）${decision === 'APPROVED' ? '核准' : '駁回'}，並合併發送 1 則 LINE 通知。`, 'success');
             });
         }
 
