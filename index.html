@@ -367,7 +367,7 @@
          * ====================================================================
          */
         const COMPANY_CONFIG = {
-            GAS_API_URL: 'https://script.google.com/macros/s/AKfycbxb38eg9JA-QshBB_rk8FU7H1ddOK8rwjKmkattqTphhpAw0hnkg6UJMFDUkwFlRQZ5BA/exec',
+            GAS_API_URL: 'https://script.google.com/macros/s/AKfycbytU_DExX69TOWhYFbizj6TI-cLx6_bsF03qh6b8m_RjJpC9gODkpEP0jyu49Rox743NQ/exec',
             LINE_LIFF_ID: '2012946037-SKd4YbNa',
             AUTO_SYNC_INTERVAL_MS: 15000
         };
@@ -985,9 +985,11 @@
                 let needRepairStorage = false;
                 if (saved) {
                     const parsed = JSON.parse(saved);
-                    if (parsed.gasApiUrl && !String(parsed.gasApiUrl).trim().endsWith('/dev')) {
-                        state.settings.gasApiUrl = parsed.gasApiUrl.trim();
-                    } else if (parsed.gasApiUrl && String(parsed.gasApiUrl).trim().endsWith('/dev')) {
+                    const savedUrl = String(parsed.gasApiUrl || '').trim();
+                    const isDeprecatedUrl = savedUrl.includes('AKfycbxb38eg9JA-QshBB_rk8FU7H1ddOK8rwjKmkattqTphhpAw0hnkg6UJMFDUkwFlRQZ5BA');
+                    if (savedUrl && !savedUrl.endsWith('/dev') && !isDeprecatedUrl) {
+                        state.settings.gasApiUrl = savedUrl;
+                    } else if (savedUrl && (savedUrl.endsWith('/dev') || isDeprecatedUrl)) {
                         state.settings.gasApiUrl = COMPANY_CONFIG.GAS_API_URL;
                         needRepairStorage = true;
                     }
