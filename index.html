@@ -211,6 +211,16 @@
                         <span id="line-unread-badge" class="hidden absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center shadow">0</span>
                     </button>
 
+                    <!-- 總管理者專屬：切換預覽其他階層視角 (僅真實總管理者可見) -->
+                    <div id="super-admin-preview-wrap" class="hidden items-center">
+                        <select id="super-admin-role-preview" onchange="setSuperAdminPreviewRole(this.value)" title="總管理者切換預覽其他角色畫面" class="px-2.5 py-2 rounded-xl border border-purple-200 bg-purple-50 text-purple-800 text-xs font-semibold focus:outline-none focus:border-purple-400 cursor-pointer">
+                            <option value="">視角：總管理者</option>
+                            <option value="INSTRUMENT_ADMIN">預覽：儀器管理者</option>
+                            <option value="CALIBRATION_ADMIN">預覽：校正管理員</option>
+                            <option value="GENERAL_USER">預覽：一般使用者</option>
+                        </select>
+                    </div>
+
                     <!-- 使用者資訊與登出 -->
                     <div class="flex items-center gap-2.5 pl-2 border-l border-slate-200">
                         <div id="header-user-avatar" class="w-9 h-9 rounded-full bg-slate-900 text-white font-bold text-xs flex items-center justify-center shrink-0"></div>
@@ -224,6 +234,17 @@
                     </div>
                 </div>
             </header>
+
+            <!-- 總管理者預覽模式提示條 -->
+            <div id="role-preview-banner" class="hidden bg-amber-500 text-white px-4 lg:px-8 py-2 text-xs font-semibold flex flex-wrap items-center justify-between gap-2 shadow-sm">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="eye" class="w-4 h-4 shrink-0"></i>
+                    <span id="role-preview-banner-text">總管理者預覽模式</span>
+                </div>
+                <button type="button" onclick="setSuperAdminPreviewRole('')" class="px-3 py-1 rounded-lg bg-white text-amber-700 hover:bg-amber-50 text-xs font-bold transition shrink-0">
+                    結束預覽・回到總管理者
+                </button>
+            </div>
 
             <!-- 動態內容區 -->
             <main id="main-content" class="flex-1 p-4 lg:p-8 max-w-7xl w-full mx-auto space-y-6 pb-24 md:pb-10">
@@ -476,6 +497,7 @@
         const state = {
             currentUser: null,
             pendingUser: null,
+            previewRole: null,
             currentView: 'dashboard',
             cloudSyncing: false,
             lastSyncTime: null,
@@ -555,9 +577,35 @@
                 .filter(Boolean);
         }
 
+        function isRealSuperAdmin() {
+            return !!(state.currentUser && state.currentUser.role === 'SUPER_ADMIN');
+        }
+
+        function getEffectiveRole() {
+            if (!state.currentUser) return 'GENERAL_USER';
+            if (isRealSuperAdmin() && state.previewRole && ROLES[state.previewRole]) {
+                return state.previewRole;
+            }
+            return state.currentUser.role || 'GENERAL_USER';
+        }
+
+        function setSuperAdminPreviewRole(roleKey) {
+            if (!isRealSuperAdmin()) return;
+            state.previewRole = (roleKey && ROLES[roleKey] && roleKey !== 'SUPER_ADMIN') ? roleKey : null;
+            syncUserHeaderAndSwitches();
+            const allowedIds = getAllowedNavItems().map(i => i.id);
+            if (!allowedIds.includes(state.currentView)) {
+                state.currentView = 'dashboard';
+            }
+            renderNavigation();
+            renderCurrentView();
+            const effLabel = (ROLES[getEffectiveRole()] || ROLES.GENERAL_USER).label;
+            showToast(state.previewRole ? `已切換為【${effLabel}】預覽視角（不影響真實權限）。` : '已恢復【總管理者】真實視角。', 'info');
+        }
+
         function hasPermission(perm) {
             if (!state.currentUser) return false;
-            const roleDef = ROLES[state.currentUser.role] || ROLES.GENERAL_USER;
+            const roleDef = ROLES[getEffectiveRole()] || ROLES.GENERAL_USER;
             return roleDef.permissions.includes(perm);
         }
 
@@ -565,7 +613,7 @@
          * 判斷目前登入者是否允許接觸與觸發 LINE Bot (一般使用者嚴格禁止)
          */
         function canUseLineBot() {
-            return !!(state.currentUser && state.currentUser.role !== 'GENERAL_USER');
+            return !!(state.currentUser && getEffectiveRole() !== 'GENERAL_USER');
         }
 
         function getReqStartDate(req) {
@@ -1663,6 +1711,7 @@
             if (state.syncTimerId) clearInterval(state.syncTimerId);
             state.currentUser = null;
             state.pendingUser = null;
+            state.previewRole = null;
             document.getElementById('app-shell').classList.add('hidden');
             document.getElementById('login-screen').classList.remove('hidden');
             const loginBox = document.getElementById('real-liff-login-box');
@@ -1675,7 +1724,8 @@
         function syncUserHeaderAndSwitches() {
             const u = state.currentUser;
             if (!u) return;
-            const roleInfo = ROLES[u.role] || ROLES.GENERAL_USER;
+            const effRoleKey = getEffectiveRole();
+            const roleInfo = ROLES[effRoleKey] || ROLES.GENERAL_USER;
 
             const avatar = document.getElementById('header-user-avatar');
             if (avatar) {
@@ -1693,8 +1743,32 @@
             if (nameEl) nameEl.textContent = u.name || '使用者';
             const roleEl = document.getElementById('header-user-role');
             if (roleEl) {
-                roleEl.textContent = roleInfo.label;
-                roleEl.className = 'text-[11px] font-semibold text-slate-500';
+                roleEl.textContent = state.previewRole ? `預覽：${roleInfo.label}` : roleInfo.label;
+                roleEl.className = state.previewRole ? 'text-[11px] font-bold text-amber-600' : 'text-[11px] font-semibold text-slate-500';
+            }
+
+            const previewWrap = document.getElementById('super-admin-preview-wrap');
+            const previewSel = document.getElementById('super-admin-role-preview');
+            const previewBanner = document.getElementById('role-preview-banner');
+            const previewBannerText = document.getElementById('role-preview-banner-text');
+
+            if (previewWrap && previewSel) {
+                if (isRealSuperAdmin()) {
+                    previewWrap.classList.remove('hidden');
+                    previewWrap.classList.add('flex');
+                    previewSel.value = state.previewRole || '';
+                } else {
+                    previewWrap.classList.add('hidden');
+                    previewWrap.classList.remove('flex');
+                }
+            }
+            if (previewBanner && previewBannerText) {
+                if (isRealSuperAdmin() && state.previewRole) {
+                    previewBanner.classList.remove('hidden');
+                    previewBannerText.textContent = `總管理者預覽模式：目前正以「第 ${roleInfo.level} 層｜${roleInfo.label}」視角檢視畫面、選單與操作權限（不會更動雲端帳號權限）`;
+                } else {
+                    previewBanner.classList.add('hidden');
+                }
             }
 
             const lineBotBtn = document.getElementById('btn-header-line-bot');
@@ -1991,7 +2065,7 @@
         }
 
         function renderDashboardView() {
-            const roleInfo = ROLES[state.currentUser.role] || ROLES.GENERAL_USER;
+            const roleInfo = ROLES[getEffectiveRole()] || ROLES.GENERAL_USER;
             const activeList = getActiveInstruments();
             const totalUnits = activeList.reduce((sum, i) => sum + getInstTotalQty(i), 0);
             const availUnits = activeList.reduce((sum, i) => sum + getCurrentAvailableQty(i), 0);
