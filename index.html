@@ -2309,7 +2309,14 @@
                             ) : (
                                 myBorrows.length === 0
                                     ? `<div class="py-8 text-center text-xs text-slate-400">您目前沒有持有任何借出儀器</div>`
-                                    : myBorrows.map(({ inst, booking, hasPendingReturn }) => `
+                                    : `${myBorrows.filter(x => !x.hasPendingReturn).length >= 2 ? `
+                                        <div class="pb-3 flex items-center justify-between gap-2">
+                                            <span class="text-[11px] text-indigo-700 font-semibold">可一次勾選多台儀器整批歸還並提早釋出後續日期</span>
+                                            <button type="button" onclick="openBatchReturnModal()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shrink-0 flex items-center gap-1.5">
+                                                <i data-lucide="layers" class="w-3.5 h-3.5"></i> 整批歸還 (${myBorrows.filter(x => !x.hasPendingReturn).length})
+                                            </button>
+                                        </div>
+                                    ` : ''}${myBorrows.map(({ inst, booking, hasPendingReturn }) => `
                                         <div class="py-3 flex items-center justify-between gap-3">
                                             <div class="min-w-0">
                                                 <div class="text-xs font-bold text-slate-900">${escapeHtml(inst.id)} - ${escapeHtml(inst.name)}${booking.qty > 1 ? ` ×${booking.qty}` : ''}</div>
@@ -2321,7 +2328,7 @@
                                                 ? `<span class="px-2.5 py-1 rounded-xl bg-indigo-50 text-indigo-700 text-[11px] font-semibold shrink-0">歸還驗收中</span>`
                                                 : `<button type="button" onclick="openReturnModal('${escapeHtml(inst.id)}', '${escapeHtml(booking.reqId)}')" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shrink-0">申請歸還</button>`}
                                         </div>
-                                    `).join('')
+                                    `).join('')}`
                             )}
                         </div>
                     </div>
@@ -3666,7 +3673,14 @@
                             <h3 class="font-bold text-slate-900 text-sm flex items-center gap-2">
                                 <i data-lucide="package-check" class="w-4 h-4 text-sky-600"></i> 我目前借用中的儀器 (${myBorrows.length})
                             </h3>
-                            <button type="button" onclick="navigateTo('calendar')" class="text-xs font-semibold text-purple-600 hover:underline">+ 前往時間軸預借</button>
+                            <div class="flex items-center gap-2">
+                                ${myBorrows.filter(x => !x.hasPendingReturn).length >= 2 ? `
+                                    <button type="button" onclick="openBatchReturnModal()" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1.5 transition">
+                                        <i data-lucide="layers" class="w-3.5 h-3.5"></i> 整批歸還 (${myBorrows.filter(x => !x.hasPendingReturn).length})
+                                    </button>
+                                ` : ''}
+                                <button type="button" onclick="navigateTo('calendar')" class="text-xs font-semibold text-purple-600 hover:underline">+ 前往時間軸預借</button>
+                            </div>
                         </div>
                         <div class="p-4 divide-y divide-slate-100">
                             ${myBorrows.length === 0 ? `
@@ -3828,13 +3842,14 @@
                                     .map(([bId, list]) => {
                                         const first = list[0];
                                         const applicant = getUserById(first.userId);
+                                        const isBatchReturn = list.every(r => r.type === 'RETURN');
                                         return `
-                                            <div class="p-4 rounded-2xl border-2 border-purple-200 bg-purple-50/50 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                                            <div class="p-4 rounded-2xl border-2 ${isBatchReturn ? 'border-indigo-200 bg-indigo-50/50' : 'border-purple-200 bg-purple-50/50'} flex flex-col md:flex-row md:items-center justify-between gap-3">
                                                 <div class="space-y-1">
                                                     <div class="flex items-center gap-2 flex-wrap">
-                                                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-purple-600 text-white">批次申請・共 ${list.length} 項</span>
-                                                        <span class="font-mono text-xs font-bold text-purple-900">${escapeHtml(bId)}</span>
-                                                        <span class="text-xs text-slate-500">申請人：<strong>${escapeHtml(applicant ? applicant.name : first.userId)}</strong>｜${escapeHtml(getReqStartDate(first))} ~ ${escapeHtml(getReqEndDate(first))}</span>
+                                                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${isBatchReturn ? 'bg-indigo-600' : 'bg-purple-600'} text-white">${isBatchReturn ? '批次歸還驗收' : '批次申請'}・共 ${list.length} 項</span>
+                                                        <span class="font-mono text-xs font-bold ${isBatchReturn ? 'text-indigo-900' : 'text-purple-900'}">${escapeHtml(bId)}</span>
+                                                        <span class="text-xs text-slate-500">${isBatchReturn ? '歸還人' : '申請人'}：<strong>${escapeHtml(applicant ? applicant.name : first.userId)}</strong>｜${isBatchReturn ? `歸還日 ${escapeHtml(getReqEndDate(first))}` : `${escapeHtml(getReqStartDate(first))} ~ ${escapeHtml(getReqEndDate(first))}`}</span>
                                                     </div>
                                                     <div class="text-xs text-slate-700">
                                                         ${list.map(r => {
@@ -3845,7 +3860,7 @@
                                                 </div>
                                                 <div class="flex items-center gap-2 shrink-0">
                                                     <button type="button" onclick="batchProcessReview('${escapeHtml(bId)}', 'REJECTED', this)" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold transition">整批駁回</button>
-                                                    <button type="button" onclick="batchProcessReview('${escapeHtml(bId)}', 'APPROVED', this)" class="px-4 py-2 rounded-xl bg-line hover:bg-line-dark text-white text-xs font-semibold transition">整批核准 (合併1則通知)</button>
+                                                    <button type="button" onclick="batchProcessReview('${escapeHtml(bId)}', 'APPROVED', this)" class="px-4 py-2 rounded-xl bg-line hover:bg-line-dark text-white text-xs font-semibold transition">${isBatchReturn ? '整批驗收入庫 (釋出後續日期)' : '整批核准 (合併1則通知)'}</button>
                                                 </div>
                                             </div>
                                         `;
@@ -5051,6 +5066,182 @@
             });
         }
 
+
+        /* --- 整批歸還點交 (多台一次歸還 + 提早歸還自動釋出後續日期 + 合併1則LINE通知) --- */
+        function openBatchReturnModal() {
+            const returnable = getMyActiveBorrows().filter(x => !x.hasPendingReturn);
+            if (returnable.length === 0) {
+                showToast('目前沒有可提出歸還的借用中儀器。', 'info');
+                return;
+            }
+            const todayStr = getDateOffset(0);
+            openModal(`
+                <div class="p-6 border-b border-slate-100 flex items-center justify-between bg-indigo-50/40">
+                    <div>
+                        <span class="text-[11px] font-bold text-indigo-700 uppercase tracking-wider">整批歸還點交</span>
+                        <h3 class="text-lg font-extrabold text-slate-900 mt-0.5">一次歸還多台儀器 (${returnable.length} 台可選)</h3>
+                    </div>
+                    <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-lg hover:bg-white text-slate-500 flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
+                </div>
+                <form onsubmit="submitBatchReturnRequest(event)" class="p-6 space-y-4 max-h-[78vh] overflow-y-auto">
+                    <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 flex items-start gap-2">
+                        <i data-lucide="sparkles" class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"></i>
+                        <span>若於原訂歸還日前<strong>提早歸還</strong>，管理員驗收通過後，系統將自動清空該儀器後續日期的借用檔期，讓其他同仁可立即預借。</span>
+                    </div>
+
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between">
+                            <label class="text-xs font-bold text-slate-700">勾選本次要歸還的儀器</label>
+                            <span id="batch-return-count" class="text-[11px] font-bold text-indigo-700">已選 ${returnable.length} 項</span>
+                        </div>
+                        <div class="space-y-2 max-h-56 overflow-y-auto pr-1">
+                            ${returnable.map(({ inst, booking }) => {
+                                const isEarly = todayStr < booking.endDate;
+                                return `
+                                    <label class="flex items-start gap-3 p-3 rounded-2xl border border-slate-200 hover:border-indigo-300 bg-slate-50/70 cursor-pointer transition">
+                                        <input type="checkbox" name="batch-return-item" value="${escapeHtml(inst.id)}||${escapeHtml(booking.reqId)}||${booking.qty || 1}" checked onchange="updateBatchReturnCount()" class="mt-0.5 w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                                        <div class="min-w-0 flex-1">
+                                            <div class="flex items-center gap-2 flex-wrap">
+                                                <span class="text-xs font-bold text-slate-900">${escapeHtml(inst.id)}｜${escapeHtml(inst.name)}${booking.qty > 1 ? ` ×${booking.qty}` : ''}</span>
+                                                ${isEarly ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold">提早歸還・將釋出後續日期</span>` : ''}
+                                                ${booking.isOverdue ? `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-bold">逾期 ${booking.overdueDays} 天</span>` : ''}
+                                            </div>
+                                            <div class="text-[11px] text-slate-500 mt-0.5">儲位 ${escapeHtml(inst.location)}｜原借用期間：${escapeHtml(booking.startDate)} ~ ${escapeHtml(booking.endDate)}</div>
+                                        </div>
+                                    </label>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">實際歸還日期</label>
+                            <input id="batch-return-date" type="date" required value="${todayStr}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">儀器整體點交狀況</label>
+                            <select id="batch-return-condition" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+                                <option value="功能正常、配件齊全">功能正常、配件齊全</option>
+                                <option value="外觀輕微使用痕跡、功能正常">外觀輕微使用痕跡、功能正常</option>
+                                <option value="配件有缺漏或需檢修（詳見備註）">配件有缺漏或需檢修（詳見備註）</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">歸還備註（選填）</label>
+                        <input id="batch-return-note" type="text" placeholder="例如：專案提早完成，已放回原儲位" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+                    </div>
+
+                    <div class="pt-2 flex justify-end gap-2">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">取消</button>
+                        <button id="btn-submit-batch-return" type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">確認整批送出歸還</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        function updateBatchReturnCount() {
+            const count = document.querySelectorAll('input[name="batch-return-item"]:checked').length;
+            const el = document.getElementById('batch-return-count');
+            if (el) el.textContent = `已選 ${count} 項`;
+        }
+
+        async function submitBatchReturnRequest(e) {
+            e.preventDefault();
+            const submitBtn = document.getElementById('btn-submit-batch-return');
+            await withActionLock('batch_return_submit', submitBtn, async () => {
+                const checked = Array.from(document.querySelectorAll('input[name="batch-return-item"]:checked'));
+                if (checked.length === 0) {
+                    showToast('請至少勾選 1 台要歸還的儀器。', 'warning');
+                    return;
+                }
+                const returnDate = (document.getElementById('batch-return-date') || {}).value || getDateOffset(0);
+                const cond = document.getElementById('batch-return-condition').value;
+                const note = document.getElementById('batch-return-note').value.trim();
+                const fullPurpose = note ? `${cond}｜${note}` : cond;
+
+                const batchId = checked.length > 1
+                    ? `RET-BAT-${new Date().getFullYear()}-${String(Date.now()).slice(-4)}`
+                    : '';
+                const createdItems = [];
+                let seq = 1;
+
+                for (const box of checked) {
+                    const [instId, targetBorrowReqId, qtyStr] = String(box.value).split('||');
+                    const inst = getInstrumentById(instId);
+                    if (!inst) continue;
+                    const retQty = Math.max(1, Number(qtyStr || 1));
+                    const reqId = `RET-${new Date().getFullYear()}-${String(Date.now()).slice(-4)}${seq}`;
+                    seq += 1;
+
+                    const newReq = {
+                        id: reqId,
+                        batchId,
+                        type: 'RETURN',
+                        instrumentId: inst.id,
+                        userId: state.currentUser.id,
+                        targetBorrowReqId: targetBorrowReqId || '',
+                        qty: retQty,
+                        projectCode: '歸還點交',
+                        purpose: fullPurpose,
+                        checkedAccessories: getInstAccessories(inst),
+                        missingAccessories: [],
+                        startDate: returnDate,
+                        expectedReturnDate: returnDate,
+                        status: 'PENDING',
+                        createdAt: formatNowDateTime(),
+                        reviewedBy: null,
+                        reviewedAt: null,
+                        reviewNote: ''
+                    };
+                    state.requests.push(newReq);
+                    if (getInstTotalQty(inst) === 1) {
+                        inst.status = 'PENDING_RETURN';
+                    }
+
+                    if (isCloudMode()) {
+                        try {
+                            await cloudApiCall('submitRequest', { request: newReq, instrument: inst });
+                        } catch (err) {
+                            showToast(`雲端寫入 ${inst.id} 歸還失敗：${err.message}`, 'error');
+                        }
+                    }
+                    createdItems.push({ inst, qty: retQty, req: newReq });
+                }
+
+                if (createdItems.length > 0) {
+                    const compactList = createdItems
+                        .map((x, i) => `${i + 1}. ${x.inst.name}(${x.inst.id})${x.qty > 1 ? `×${x.qty}` : ''}`)
+                        .join('、');
+                    await sendLineBotNotification({
+                        category: 'RETURN_REQUEST',
+                        title: createdItems.length > 1
+                            ? `🔄 批次儀器歸還驗收通知（共 ${createdItems.length} 項）`
+                            : '🔄 儀器歸還驗收通知',
+                        recipients: '儀器管理者、校正報告書管理員',
+                        badgeColor: 'bg-indigo-600',
+                        lines: [
+                            { label: createdItems.length > 1 ? '批次單號' : '申請單號', value: batchId || createdItems[0].req.id },
+                            { label: '歸還人', value: `${state.currentUser.name} (${state.currentUser.dept})` },
+                            { label: `歸還儀器 (${createdItems.length}項)`, value: compactList },
+                            { label: '歸還日期', value: returnDate },
+                            { label: '點交狀況', value: fullPurpose }
+                        ],
+                        footerNote: createdItems.length > 1
+                            ? '管理員可於審核頁一鍵整批驗收入庫，提早歸還將自動釋出後續日期'
+                            : '請管理員驗收儀器並完成入庫歸位'
+                    });
+                }
+
+                closeModal();
+                renderNavigation();
+                renderCurrentView();
+                showToast(`已整批送出 ${createdItems.length} 台儀器歸還申請，並合併發送 1 則 LINE 通知給管理員！`, 'success');
+            });
+        }
+
         /* --- 預借取件出庫 --- */
         async function confirmReservationPickup(reqId, btnEl) {
             await withActionLock(`pickup_${reqId}`, btnEl, async () => {
@@ -5217,8 +5408,13 @@
                                 (!req.targetBorrowReqId || String(r.id) === String(req.targetBorrowReqId))
                             );
                             if (activeBorrowReq) {
+                                const actualRetDate = getReqEndDate(req) || getDateOffset(0);
                                 activeBorrowReq.pickupStatus = 'RETURNED';
-                                activeBorrowReq.actualReturnDate = getReqEndDate(req);
+                                activeBorrowReq.actualReturnDate = actualRetDate;
+                                if (activeBorrowReq.expectedReturnDate && actualRetDate < activeBorrowReq.expectedReturnDate) {
+                                    activeBorrowReq.originalExpectedReturnDate = activeBorrowReq.expectedReturnDate;
+                                    activeBorrowReq.expectedReturnDate = actualRetDate;
+                                }
                                 extraUpdatedReq = activeBorrowReq;
                             }
                         }
@@ -5285,8 +5481,11 @@
                 const reviewNote = decision === 'APPROVED' ? '整批審核通過' : '整批未通過審核';
                 const summaryNames = [];
 
+                const isBatchReturn = list.every(r => r.type === 'RETURN');
+
                 for (const req of list) {
                     const inst = getInstrumentById(req.instrumentId);
+                    let extraUpdatedReq = null;
                     req.status = decision;
                     req.reviewedBy = state.currentUser.name;
                     req.reviewedAt = formatNowDateTime();
@@ -5297,6 +5496,25 @@
                             req.pickupStatus = decision === 'APPROVED' ? 'WAITING' : 'REJECTED';
                         } else if (req.type === 'BORROW') {
                             req.pickupStatus = decision === 'APPROVED' ? 'PICKED_UP' : 'REJECTED';
+                        } else if (req.type === 'RETURN' && decision === 'APPROVED') {
+                            const activeBorrowReq = state.requests.find(r =>
+                                (r.type === 'BORROW' || r.type === 'RESERVE') &&
+                                r.status === 'APPROVED' &&
+                                String(r.instrumentId) === String(inst.id) &&
+                                String(r.userId) === String(req.userId) &&
+                                r.pickupStatus !== 'RETURNED' &&
+                                (!req.targetBorrowReqId || String(r.id) === String(req.targetBorrowReqId))
+                            );
+                            if (activeBorrowReq) {
+                                const actualRetDate = getReqEndDate(req) || getDateOffset(0);
+                                activeBorrowReq.pickupStatus = 'RETURNED';
+                                activeBorrowReq.actualReturnDate = actualRetDate;
+                                if (activeBorrowReq.expectedReturnDate && actualRetDate < activeBorrowReq.expectedReturnDate) {
+                                    activeBorrowReq.originalExpectedReturnDate = activeBorrowReq.expectedReturnDate;
+                                    activeBorrowReq.expectedReturnDate = actualRetDate;
+                                }
+                                extraUpdatedReq = activeBorrowReq;
+                            }
                         }
                         syncInstrumentDerivedStatus(inst);
                     }
@@ -5304,6 +5522,9 @@
                     if (isCloudMode()) {
                         try {
                             await cloudApiCall('processReview', { request: req, instrument: inst });
+                            if (extraUpdatedReq) {
+                                await cloudApiCall('processReview', { request: extraUpdatedReq, instrument: inst });
+                            }
                         } catch (err) {
                             showToast(`雲端審核 ${req.id} 失敗：${err.message}`, 'error');
                         }
@@ -5312,21 +5533,23 @@
                 }
 
                 // 合併為 1 則簡潔 LINE 通知
-                sendLineBotNotification({
+                await sendLineBotNotification({
                     category: 'REVIEW_RESULT',
-                    title: decision === 'APPROVED'
-                        ? `✅ 批次儀器申請已核准（共 ${list.length} 項）`
-                        : `❌ 批次儀器申請已被駁回（共 ${list.length} 項）`,
+                    title: isBatchReturn
+                        ? (decision === 'APPROVED' ? `✅ 批次儀器歸還驗收完成（共 ${list.length} 項）` : `❌ 批次儀器歸還驗收被駁回（共 ${list.length} 項）`)
+                        : (decision === 'APPROVED' ? `✅ 批次儀器申請已核准（共 ${list.length} 項）` : `❌ 批次儀器申請已被駁回（共 ${list.length} 項）`),
                     recipients: applicant ? applicant.name : first.userId,
                     targetLineId: applicant && applicant.lineId ? applicant.lineId : '',
                     badgeColor: decision === 'APPROVED' ? 'bg-line' : 'bg-rose-600',
                     lines: [
                         { label: '批次單號', value: batchId },
-                        { label: '排程期間', value: `${getReqStartDate(first)} ~ ${getReqEndDate(first)}` },
+                        { label: isBatchReturn ? '歸還日期' : '排程期間', value: isBatchReturn ? getReqEndDate(first) : `${getReqStartDate(first)} ~ ${getReqEndDate(first)}` },
                         { label: `儀器 (${list.length}項)`, value: summaryNames.map((n, i) => `${i + 1}. ${n}`).join('、') },
                         { label: '簽核管理員', value: state.currentUser.name }
                     ],
-                    footerNote: decision === 'APPROVED' ? '請依排程日期前往儲位領取設備' : '如有疑問請聯繫儀器管理員'
+                    footerNote: decision === 'APPROVED'
+                        ? (isBatchReturn ? '儀器已全數入庫，提早歸還之後續日期已立即釋出' : '請依排程日期前往儲位領取設備')
+                        : '如有疑問請聯繫儀器管理員'
                 });
 
                 renderNavigation();
