@@ -1,0 +1,19 @@
+{
+  "name": "孟義工程儀器管理系統",
+  "short_name": "孟義儀器",
+  "description": "孟義工程內部儀器預借排程、歸還點交、校正報告書與 LINE 通知管理系統",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
