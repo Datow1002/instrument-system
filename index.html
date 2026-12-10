@@ -1230,6 +1230,23 @@
          * 初始化真實 LINE LIFF SDK
          * ====================================================================
          */
+        function setLiffLoginButtonLoading(isLoading) {
+            const btn = document.querySelector('#real-liff-login-box button[onclick*="performRealLiffLogin"]');
+            if (!btn) return;
+            if (isLoading) {
+                if (!btn.dataset.origHtml) btn.dataset.origHtml = btn.innerHTML;
+                btn.disabled = true;
+                btn.classList.add('opacity-60', 'cursor-not-allowed');
+                btn.innerHTML = '<i data-lucide="loader-2" class="w-5 h-5 animate-spin"></i><span>正在驗證 LINE 帳號...</span>';
+                if (typeof lucide !== 'undefined') lucide.createIcons();
+            } else {
+                btn.disabled = false;
+                btn.classList.remove('opacity-60', 'cursor-not-allowed');
+                if (btn.dataset.origHtml) btn.innerHTML = btn.dataset.origHtml;
+                if (typeof lucide !== 'undefined') lucide.createIcons();
+            }
+        }
+
         async function initLiffIfConfigured() {
             const liffId = (state.settings.liffId || '').trim();
             if (!liffId || typeof liff === 'undefined' || !isValidHttpsContext()) return;
@@ -1245,6 +1262,7 @@
         }
 
         async function performRealLiffLogin() {
+            if (state.liffLoginInProgress) return;
             const liffId = (state.settings.liffId || '').trim();
             if (!liffId) {
                 showToast('尚未設定 LINE LIFF ID，請先點擊「設定連線」填入。', 'warning');
@@ -1259,6 +1277,7 @@
                 return;
             }
             try {
+                setLiffLoginButtonLoading(true);
                 if (!state.liffInitialized) {
                     await liff.init({ liffId });
                     state.liffInitialized = true;
@@ -1270,47 +1289,56 @@
                 }
                 await completeLiffProfileLogin();
             } catch (err) {
+                setLiffLoginButtonLoading(false);
                 showToast(`LINE 登入發生錯誤：${err.message}`, 'error');
             }
         }
 
         async function completeLiffProfileLogin() {
-            const profile = await liff.getProfile();
-            const lineUser = {
-                lineId: profile.userId,
-                name: profile.displayName || 'LINE 使用者',
-                pictureUrl: profile.pictureUrl || '',
-                dept: '待核定部門'
-            };
+            if (state.liffLoginInProgress) return;
+            state.liffLoginInProgress = true;
+            setLiffLoginButtonLoading(true);
+            try {
+                const profile = await liff.getProfile();
+                const lineUser = {
+                    lineId: profile.userId,
+                    name: profile.displayName || 'LINE 使用者',
+                    pictureUrl: profile.pictureUrl || '',
+                    dept: '待核定部門'
+                };
 
-            let resolvedUser = null;
-            if (isCloudMode()) {
-                try {
-                    const res = await cloudApiCall('loginOrRegisterLineUser', lineUser);
-                    if (res && res.user) {
-                        await syncFromCloud(true);
-                        resolvedUser = getUserById(res.user.id) || res.user;
+                let resolvedUser = null;
+                if (isCloudMode()) {
+                    try {
+                        const res = await cloudApiCall('loginOrRegisterLineUser', lineUser);
+                        if (res && res.user) {
+                            await syncFromCloud(true);
+                            resolvedUser = getUserById(res.user.id) || res.user;
+                        }
+                    } catch (err) {
+                        showToast(`雲端帳號驗證失敗：${err.message}`, 'error');
+                        return;
                     }
-                } catch (err) {
-                    showToast(`雲端帳號驗證失敗：${err.message}`, 'error');
+                } else {
+                    showToast('請先設定公司 Google Apps Script 雲端網址後再登入。', 'warning');
                     return;
                 }
-            } else {
-                showToast('請先設定公司 Google Apps Script 雲端網址後再登入。', 'warning');
-                return;
+
+                if (!resolvedUser) return;
+
+                if (resolvedUser.approvalStatus === 'PENDING' || resolvedUser.active === false) {
+                    state.pendingUser = resolvedUser;
+                    showPendingApprovalScreen(resolvedUser);
+                    return;
+                }
+
+                state.pendingUser = null;
+                state.currentUser = resolvedUser;
+                enterMainApp();
+            } finally {
+                state.liffLoginInProgress = false;
+                setLiffLoginButtonLoading(false);
             }
-
-            if (!resolvedUser) return;
-
-            if (resolvedUser.approvalStatus === 'PENDING' || resolvedUser.active === false) {
-                state.pendingUser = resolvedUser;
-                showPendingApprovalScreen(resolvedUser);
-                return;
-            }
-
-            state.pendingUser = null;
-            state.currentUser = resolvedUser;
-            enterMainApp();
         }
 
         function showPendingApprovalScreen(user) {
