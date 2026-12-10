@@ -871,9 +871,27 @@
         /**
          * 逐日計算某段區間內的最大已佔用數量（支援多數量庫存控管）
          */
+        function getInstrumentBorrowLockReason(inst) {
+            if (!inst || inst.archived) return '此儀器不存在或已封存，無法借用。';
+            if (inst.status === 'CALIBRATING') return '此儀器目前為「送校中」，已鎖定不外借。';
+            if (inst.status === 'DISABLED') return '此儀器目前「停用／維修中」，已鎖定不外借。';
+            if (inst.status === 'BORROWED') return '此儀器目前「已借出不在庫」，已鎖定不外借。';
+            if (inst.status === 'PENDING_BORROW') return '此儀器目前「借出審核中」，暫不開放重複借用。';
+            if (inst.status === 'PENDING_RETURN') return '此儀器目前「歸還驗收中」，尚未入庫完成。';
+            return '';
+        }
+
+        function isInstrumentBorrowLocked(inst) {
+            return Boolean(getInstrumentBorrowLockReason(inst));
+        }
+
         function checkRangeAvailability(instId, startDate, endDate, requestedQty = 1, excludeReqId = null) {
             const inst = getInstrumentById(instId);
             const totalQty = getInstTotalQty(inst);
+            const lockReason = getInstrumentBorrowLockReason(inst);
+            if (lockReason) {
+                return { ok: false, totalQty, maxBooked: totalQty, availableQty: 0, conflict: null, conflictDate: '', lockReason };
+            }
             const bookings = getActiveBookingsForInstrument(instId, excludeReqId);
 
             if (!startDate || !endDate || endDate < startDate) {
@@ -2340,7 +2358,7 @@
             const preferredMode = selectedDate === todayStr ? 'BORROW' : 'RESERVE';
 
             const freeInstruments = getActiveInstruments().filter(inst =>
-                inst.status !== 'DISABLED' && checkRangeAvailability(inst.id, selectedDate, selectedDate, 1).ok
+                !isInstrumentBorrowLocked(inst) && checkRangeAvailability(inst.id, selectedDate, selectedDate, 1).ok
             );
 
             return `
@@ -3076,19 +3094,23 @@
 
                         <!-- 操作按鈕區 -->
                         <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
-                            ${inst.status !== 'DISABLED' ? `
+                            ${!isInstrumentBorrowLocked(inst) ? `
                                 <button type="button" onclick="toggleCardMultiSelect('${escapeHtml(inst.id)}')" class="py-2 px-2.5 rounded-xl border text-xs font-bold transition flex items-center gap-1 ${isCardPicked ? 'bg-purple-600 text-white border-purple-600' : 'bg-purple-50 hover:bg-purple-100 text-purple-700 border-purple-200'}" title="勾選加入多樣批次申請">
                                     <i data-lucide="${isCardPicked ? 'check-square' : 'square'}" class="w-3.5 h-3.5"></i> ${isCardPicked ? '已多選' : '多選'}
                                 </button>
                                 <button type="button" onclick="openBorrowModal('${escapeHtml(inst.id)}', '', 'RESERVE')" class="flex-1 py-2 px-3 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold transition flex items-center justify-center gap-1.5">
                                     <i data-lucide="calendar-plus" class="w-3.5 h-3.5"></i> 預借
                                 </button>
-                            ` : ''}
-                            ${availQty > 0 && inst.status !== 'DISABLED' && inst.status !== 'CALIBRATING' ? `
-                                <button type="button" onclick="openBorrowModal('${escapeHtml(inst.id)}', '${getDateOffset(0)}', 'BORROW')" class="py-2 px-3 rounded-xl bg-line hover:bg-line-dark text-white text-xs font-semibold transition flex items-center justify-center gap-1">
-                                    <i data-lucide="package-open" class="w-3.5 h-3.5"></i> 當日借
-                                </button>
-                            ` : ''}
+                                ${availQty > 0 ? `
+                                    <button type="button" onclick="openBorrowModal('${escapeHtml(inst.id)}', '${getDateOffset(0)}', 'BORROW')" class="py-2 px-3 rounded-xl bg-line hover:bg-line-dark text-white text-xs font-semibold transition flex items-center justify-center gap-1">
+                                        <i data-lucide="package-open" class="w-3.5 h-3.5"></i> 當日借
+                                    </button>
+                                ` : ''}
+                            ` : `
+                                <span class="flex-1 py-2 px-3 rounded-xl bg-slate-100 text-slate-500 border border-slate-200 text-xs font-semibold flex items-center justify-center gap-1.5 select-none">
+                                    <i data-lucide="lock" class="w-3.5 h-3.5"></i> ${escapeHtml((INST_STATUS[inst.status] || {}).label || '已鎖定')}・不可外借
+                                </span>
+                            `}
                             ${myHold ? `
                                 <button type="button" onclick="openReturnModal('${escapeHtml(inst.id)}', '${escapeHtml(myHold.reqId)}')" class="py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition flex items-center justify-center gap-1">
                                     <i data-lucide="corner-down-left" class="w-3.5 h-3.5"></i> 歸還
@@ -3413,11 +3435,14 @@
                                                 <div class="flex-1 relative" style="min-height: ${rowHeight}px;">
                                                     <!-- 底層可點擊日期格 -->
                                                     <div class="absolute inset-0 grid" style="grid-template-columns: repeat(${numDays}, minmax(${colMinW}px, 1fr));">
-                                                        ${days.map(d => `
-                                                            <button type="button" ${row.instId ? `onclick="openBorrowModal('${escapeHtml(row.instId)}', '${d.dateStr}', 'RESERVE')"` : 'disabled'} title="${row.instId ? `點擊預借 ${escapeHtml(row.title)} (${d.dateStr})` : ''}" class="h-full border-r border-slate-100 last:border-r-0 ${d.isToday ? 'bg-line/5' : (d.isWeekend ? 'bg-slate-50/70' : '')} ${row.instId ? 'hover:bg-purple-50/70 cursor-pointer' : 'cursor-default'} relative">
+                                                        ${days.map(d => {
+                                                            const tlInst = row.instId ? getInstrumentById(row.instId) : null;
+                                                            const tlLocked = tlInst ? isInstrumentBorrowLocked(tlInst) : true;
+                                                            return `
+                                                            <button type="button" ${row.instId && !tlLocked ? `onclick="openBorrowModal('${escapeHtml(row.instId)}', '${d.dateStr}', 'RESERVE')"` : 'disabled'} title="${row.instId ? (tlLocked ? getInstrumentBorrowLockReason(tlInst) : `點擊預借 ${escapeHtml(row.title)} (${d.dateStr})`) : ''}" class="h-full border-r border-slate-100 last:border-r-0 ${d.isToday ? 'bg-line/5' : (d.isWeekend ? 'bg-slate-50/70' : '')} ${row.instId && !tlLocked ? 'hover:bg-purple-50/70 cursor-pointer' : 'cursor-not-allowed'} relative">
                                                                 ${row.calDueIdx === d.idx ? `<span class="absolute top-1 right-1 px-1 py-0.2 rounded bg-rose-100 text-rose-700 border border-rose-200 text-[9px] font-bold">校期</span>` : ''}
                                                             </button>
-                                                        `).join('')}
+                                                        `;}).join('')}
                                                     </div>
 
                                                     <!-- 上層連續排程橫條 -->
@@ -3555,7 +3580,7 @@
             const selWeekday = isNaN(selObj.getTime()) ? '' : `星期${weekdayNames[selObj.getDay()]}`;
 
             const freeInstrumentsOnSelected = getActiveInstruments().filter(inst =>
-                inst.status !== 'DISABLED' && checkRangeAvailability(inst.id, selectedDate, selectedDate, 1).ok
+                !isInstrumentBorrowLocked(inst) && checkRangeAvailability(inst.id, selectedDate, selectedDate, 1).ok
             );
 
             return `
@@ -3948,7 +3973,8 @@
             batchBorrowSelection = new Map();
             const initIds = Array.isArray(preselectedIds) ? preselectedIds : Array.from(state.multiSelectIds);
             initIds.forEach(id => {
-                if (getInstrumentById(id)) batchBorrowSelection.set(id, 1);
+                const instObj = getInstrumentById(id);
+                if (instObj && !isInstrumentBorrowLocked(instObj)) batchBorrowSelection.set(id, 1);
             });
             const today = getDateOffset(0);
             const defaultStart = presetStartDate || (preferredMode === 'BORROW' ? today : getDateOffset(1));
@@ -4052,7 +4078,7 @@
             const kw = String((searchEl && searchEl.value) || '').trim().toLowerCase();
 
             const list = getActiveInstruments().filter(inst => {
-                if (inst.status === 'DISABLED') return false;
+                if (isInstrumentBorrowLocked(inst)) return false;
                 if (!kw) return true;
                 return String(inst.id || '').toLowerCase().includes(kw) ||
                     String(inst.name || '').toLowerCase().includes(kw) ||
@@ -5342,6 +5368,11 @@
         function openBorrowModal(instId, presetStartDate = '', preferredMode = 'RESERVE') {
             const inst = getInstrumentById(instId);
             if (!inst) return;
+            const lockReason = getInstrumentBorrowLockReason(inst);
+            if (lockReason) {
+                showToast(lockReason, 'warning');
+                return;
+            }
             const cal = getCalibrationStatus(inst);
             const today = getDateOffset(0);
             const bookings = getActiveBookingsForInstrument(inst.id);
