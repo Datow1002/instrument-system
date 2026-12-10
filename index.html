@@ -465,9 +465,9 @@
                 key: 'CALIBRATION_ADMIN',
                 label: '校正報告書管理員',
                 level: 3,
-                desc: '負責儀器管理、借出入審核、校正到期(14-20天)警示處理與上傳校正報告書',
+                desc: '負責儀器校正到期(14-20天)警示處理、上傳校正報告書與接收校正 LINE 通知（代理儀器管理者時暫時取得借還審核權限）',
                 badgeClass: 'bg-amber-50 text-amber-700 border-amber-200',
-                permissions: ['MANAGE_INSTRUMENTS', 'APPROVE_BORROW', 'MANAGE_CALIBRATION', 'BORROW_RETURN']
+                permissions: ['MANAGE_CALIBRATION', 'BORROW_RETURN']
             },
             GENERAL_USER: {
                 key: 'GENERAL_USER',
@@ -2221,7 +2221,7 @@
             if (hasPermission('APPROVE_BORROW')) {
                 items.push({ id: 'approvals', label: '借出入與預借審核', icon: 'check-square', badge: pendingCount, badgeClass: 'bg-sky-500' });
             }
-            if (hasPermission('MANAGE_CALIBRATION') || hasPermission('MANAGE_INSTRUMENTS')) {
+            if (hasPermission('MANAGE_CALIBRATION')) {
                 items.push({ id: 'calibration', label: '校正報告與警示', icon: 'file-badge', badge: alertCount, badgeClass: 'bg-amber-500' });
             }
             if (hasPermission('APPOINT_USERS')) {
@@ -2501,6 +2501,135 @@
             `;
         }
 
+        function renderAdminDelegationSummaryCard() {
+            if (!state.currentUser) return '';
+            const effRole = getEffectiveRole();
+            const activeDelegators = getActiveDelegatorsForCurrentUser();
+            if (effRole === 'GENERAL_USER' && activeDelegators.length === 0) return '';
+
+            const approved = state.users.filter(u => u && u.approvalStatus !== 'PENDING' && u.active !== false);
+            const instAdmins = approved.filter(u => u.role === 'INSTRUMENT_ADMIN');
+            const calAdmins = approved.filter(u => u.role === 'CALIBRATION_ADMIN');
+            const superAdmins = approved.filter(u => u.role === 'SUPER_ADMIN');
+
+            const formatRoleRow = (title, scopeDesc, list, badgeColor) => {
+                if (list.length === 0) {
+                    return `
+                        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex flex-col justify-between gap-1.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${badgeColor}">${title}</span>
+                                <span class="text-[11px] text-slate-400">尚未指派人員</span>
+                            </div>
+                            <div class="text-[11px] text-slate-500">${scopeDesc}</div>
+                        </div>
+                    `;
+                }
+                return list.map(u => {
+                    const dep = u.deputyUserId ? getUserById(u.deputyUserId) : null;
+                    const isMe = String(u.id) === String(state.currentUser.id);
+                    let statusBadge = '<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">在班中</span>';
+                    if (u.onLeave === true) {
+                        statusBadge = `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-bold">請假中 → ${escapeHtml(dep ? dep.name : '備援')}代理</span>`;
+                    } else if (u.role === 'SUPER_ADMIN' && u.notifyEnabled === false) {
+                        statusBadge = '<span class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[10px] font-bold">日常通知已靜音</span>';
+                    }
+                    return `
+                        <div class="p-3.5 rounded-2xl ${u.onLeave ? 'bg-amber-50/50 border-amber-200' : 'bg-slate-50/80 border-slate-200/80'} border flex flex-col justify-between gap-1.5">
+                            <div class="flex items-center justify-between gap-2 flex-wrap">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${badgeColor}">${title}</span>
+                                    <span class="font-bold text-xs text-slate-900">${escapeHtml(u.name)}${isMe ? '（我）' : ''}</span>
+                                </div>
+                                ${statusBadge}
+                            </div>
+                            <div class="text-[11px] text-slate-500 flex flex-wrap items-center justify-between gap-1">
+                                <span>${scopeDesc}</span>
+                                ${dep ? `<span class="text-indigo-700 font-medium">代理人：${escapeHtml(dep.name)}</span>` : ''}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            };
+
+            const isCurrentOnLeave = state.currentUser.onLeave === true && !state.previewRole;
+
+            return `
+                <div class="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm fade-in space-y-3.5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                        <div>
+                            <h4 class="font-bold text-slate-900 text-sm flex items-center gap-2">
+                                <i data-lucide="arrow-left-right" class="w-4 h-4 text-indigo-600"></i> 管理層分權通知與互相代理狀態
+                            </h4>
+                            <p class="text-[11px] text-slate-500 mt-0.5">設備與校正管理員平時各司其職；開啟請假模式後，LINE 通知與系統審核權限將同步暫時移交給代理人。</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 shrink-0">
+                            ${isCurrentOnLeave ? `
+                                <button type="button" onclick="quickEndLeaveMode(this)" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold flex items-center gap-1.5 transition shadow-sm">
+                                    <i data-lucide="sun" class="w-3.5 h-3.5"></i> 結束請假・恢復在班
+                                </button>
+                            ` : ''}
+                            ${effRole !== 'GENERAL_USER' ? `
+                                <button type="button" onclick="openNotifyAndLeaveModal()" class="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-semibold flex items-center gap-1.5 transition">
+                                    <i data-lucide="bell-ring" class="w-3.5 h-3.5"></i> 調整我的通知／請假
+                                </button>
+                            ` : ''}
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                        ${formatRoleRow('儀器管理者', 'LINE：僅收借出・預借・歸還', instAdmins, 'bg-sky-50 text-sky-700 border-sky-200')}
+                        ${formatRoleRow('校正管理員', 'LINE：僅收校正到期・報告異動', calAdmins, 'bg-amber-50 text-amber-700 border-amber-200')}
+                        ${formatRoleRow('總管理者', '可靜音日常・保留審核與備援', superAdmins, 'bg-purple-50 text-purple-700 border-purple-200')}
+                    </div>
+                </div>
+            `;
+        }
+
+        async function quickEndLeaveMode(triggerBtn = null) {
+            if (!state.currentUser) return;
+            const userId = state.currentUser.id;
+            const auditLog = {
+                id: 'LOG-' + Date.now(),
+                time: formatNowDateTime(),
+                actor: state.currentUser.name,
+                action: `「${state.currentUser.name}」結束請假模式恢復在班`,
+                note: '恢復原職責 LINE 通知與權限'
+            };
+            const applyLocal = () => {
+                state.users.forEach(u => {
+                    if (!u) return;
+                    if (String(u.id) === String(userId) || (state.currentUser.lineId && u.lineId && String(u.lineId) === String(state.currentUser.lineId))) {
+                        u.onLeave = false;
+                    }
+                });
+                state.currentUser.onLeave = false;
+                state.auditLogs.unshift(auditLog);
+            };
+            await withActionLock('end_leave_' + userId, triggerBtn, async () => {
+                if (isCloudMode()) {
+                    try {
+                        const res = await cloudApiCall('updateNotificationSettings', { userId, onLeave: false, auditLog });
+                        if (!res || !res.ok) {
+                            showToast((res && res.error) ? res.error : '恢復在班失敗', 'error');
+                            return;
+                        }
+                        applyLocal();
+                        syncUserHeaderAndSwitches();
+                        renderNavigation();
+                        renderCurrentView();
+                        showToast('已結束請假模式並恢復正常接收通知！', 'success');
+                    } catch (err) {
+                        showToast(`操作失敗：${err.message}`, 'error');
+                    }
+                } else {
+                    applyLocal();
+                    syncUserHeaderAndSwitches();
+                    renderNavigation();
+                    renderCurrentView();
+                    showToast('已結束請假模式並恢復正常接收通知！', 'success');
+                }
+            });
+        }
+
         function renderDashboardView() {
             const roleInfo = ROLES[getEffectiveRole()] || ROLES.GENERAL_USER;
             const activeList = getActiveInstruments();
@@ -2544,6 +2673,8 @@
                         ` : ''}
                     </div>
                 </div>
+
+                ${renderAdminDelegationSummaryCard()}
 
                 ${overdueReturns.length > 0 ? `
                     <!-- 逾期未還醒目紅燈警示 -->
@@ -6485,7 +6616,18 @@
             const rInfo = ROLES[target.role] || ROLES.GENERAL_USER;
             const notifyEnabled = target.notifyEnabled !== false;
             const onLeave = target.onLeave === true;
-            const currentDeputyId = String(target.deputyUserId || '');
+            let currentDeputyId = String(target.deputyUserId || '');
+            let autoSuggested = false;
+            if (!currentDeputyId && (target.role === 'INSTRUMENT_ADMIN' || target.role === 'CALIBRATION_ADMIN')) {
+                const counterpartRole = target.role === 'INSTRUMENT_ADMIN' ? 'CALIBRATION_ADMIN' : 'INSTRUMENT_ADMIN';
+                const counterpart = state.users.find(u =>
+                    u && u.approvalStatus !== 'PENDING' && u.active !== false && u.role === counterpartRole && String(u.id) !== String(target.id)
+                );
+                if (counterpart) {
+                    currentDeputyId = String(counterpart.id);
+                    autoSuggested = true;
+                }
+            }
 
             const candidates = state.users
                 .filter(u => u && u.approvalStatus !== 'PENDING' && u.active !== false && String(u.id) !== String(target.id))
@@ -6539,7 +6681,7 @@
                     </label>
 
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">指定職務代理人</label>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">指定職務代理人${autoSuggested ? ' <span class="text-indigo-600 font-normal">（已為您預選互相代理管理員）</span>' : ''}</label>
                         <select id="f-nl-deputy" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:border-line">
                             <option value="">（未指定：請假時將改由在班總管理者備援）</option>
                             ${candidates.map(c => {
