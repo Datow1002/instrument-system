@@ -6228,14 +6228,18 @@
 
         /* --- 總管理者考核任用彈窗 --- */
         function openUserPinModal(userId) {
-            if (!isSuperAdmin()) {
+            if (!isRealSuperAdmin()) {
                 showToast('僅總管理者可設定成員的 PWA 登入 PIN 碼。', 'error');
                 return;
             }
             const user = getUserById(userId);
             if (!user) return;
-            openModal('設定 PWA 免跳轉登入 PIN 碼', `
-                <div class="space-y-4">
+            openModal(`
+                <div class="p-6 border-b border-slate-100 flex items-center justify-between">
+                    <h3 class="font-bold text-slate-900 text-lg">設定 PWA 免跳轉登入 PIN 碼</h3>
+                    <button type="button" onclick="closeModal()" class="p-1.5 rounded-xl hover:bg-slate-100 text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+                </div>
+                <div class="p-6 space-y-4">
                     <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
                         <div class="font-bold text-slate-900 text-sm">${escapeHtml(user.name)}</div>
                         <div class="text-xs text-slate-500 mt-0.5">${escapeHtml(user.dept || '')} • 目前狀態：${user.hasPin ? '<span class="text-emerald-700 font-semibold">已設定 PIN 碼</span>' : '尚未設定 PIN 碼'}</div>
@@ -6263,7 +6267,7 @@
         }
 
         async function submitUserPin(userId, triggerBtn = null) {
-            if (!isSuperAdmin()) return;
+            if (!isRealSuperAdmin()) return;
             const user = getUserById(userId);
             if (!user) return;
             const pin = (document.getElementById('f-user-pin')?.value || '').trim();
@@ -6307,7 +6311,7 @@
         }
 
         async function clearUserPin(userId, triggerBtn = null) {
-            if (!isSuperAdmin()) return;
+            if (!isRealSuperAdmin()) return;
             const user = getUserById(userId);
             if (!user) return;
             const auditLog = {
