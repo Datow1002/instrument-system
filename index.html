@@ -5476,7 +5476,7 @@
                                 <div class="flex flex-wrap gap-1.5">
                                     ${bookings.map(b => {
                                         const u = getUserById(b.userId);
-                                        return `<span class="px-2 py-0.5 rounded-lg ${b.isOverdue ? 'bg-rose-100 text-rose-800' : 'bg-purple-100 text-purple-800'} font-mono text-[10px]">${escapeHtml(u ? u.name : b.userId)} ${escapeHtml(b.startDate)}~${escapeHtml(b.endDate)}${b.qty > 1 ? ` (×${b.qty})` : ''}</span>`;
+                                        return `<span class="px-2 py-0.5 rounded-lg ${b.isOverdue ? 'bg-rose-100 text-rose-800' : 'bg-purple-100 text-purple-800'} font-mono text-[10px]">${escapeHtml(u ? u.name : '已刪除人員 (' + b.userId + ')')} ${escapeHtml(b.startDate)}~${escapeHtml(b.endDate)}${b.qty > 1 ? ` (×${b.qty})` : ''}</span>`;
                                     }).join('')}
                                 </div>
                             </div>
@@ -6594,10 +6594,82 @@
             wrap.classList.toggle('opacity-40', noCal);
         }
 
+        async function forceClearInstrumentBookings(instId, reqId = '', clearAll = false, triggerBtn = null) {
+            if (!hasPermission('MANAGE_INSTRUMENTS')) {
+                showToast('僅管理員可清除儀器佔用紀錄。', 'error');
+                return;
+            }
+            const inst = getInstrumentById(instId);
+            if (!inst) return;
+            const auditLog = {
+                id: 'LOG-' + Date.now(),
+                time: formatNowDateTime(),
+                actor: state.currentUser ? state.currentUser.name : '管理員',
+                action: clearAll
+                    ? `一鍵清除「${inst.name} (${inst.id})」所有殘留佔用並重設在庫`
+                    : `手動清除「${inst.name} (${inst.id})」佔用單 ${reqId}`,
+                note: '管理員手動除錯清理'
+            };
+
+            const applyLocal = () => {
+                state.requests.forEach(r => {
+                    if (!r || String(r.instrumentId) !== String(instId)) return;
+                    const isActive = (r.status === 'PENDING') || (r.status === 'APPROVED' && r.pickupStatus !== 'RETURNED' && r.pickupStatus !== 'CANCELLED');
+                    if (!isActive) return;
+                    if (clearAll || (reqId && String(r.id) === String(reqId))) {
+                        r.status = 'CANCELLED';
+                        r.pickupStatus = 'CANCELLED';
+                        r.reviewNote = (r.reviewNote ? r.reviewNote + '｜' : '') + '管理員手動清除佔用紀錄';
+                    }
+                });
+                if (clearAll) {
+                    inst.currentHolderId = null;
+                    inst.currentDueDate = null;
+                    if (inst.status !== 'DISABLED' && inst.status !== 'CALIBRATING') {
+                        inst.status = 'AVAILABLE';
+                    }
+                } else {
+                    syncInstrumentDerivedStatus(inst);
+                }
+                state.auditLogs.unshift(auditLog);
+            };
+
+            await withActionLock('clear_inst_' + instId + '_' + (reqId || 'all'), triggerBtn, async () => {
+                if (isCloudMode()) {
+                    try {
+                        const res = await cloudApiCall('clearInstrumentBookings', {
+                            instrumentId: instId,
+                            requestId: reqId,
+                            clearAll,
+                            auditLog
+                        });
+                        if (!res || !res.ok) {
+                            showToast((res && res.error) ? res.error : '清除失敗', 'error');
+                            return;
+                        }
+                        applyLocal();
+                        if (res.instrument) Object.assign(inst, res.instrument);
+                        renderCurrentView();
+                        openInstrumentModal(instId);
+                        showToast('已清除殘留佔用紀錄並同步雲端！現在可自由調整庫存數量。', 'success');
+                    } catch (err) {
+                        showToast(`清除失敗：${err.message}`, 'error');
+                    }
+                } else {
+                    applyLocal();
+                    renderCurrentView();
+                    openInstrumentModal(instId);
+                    showToast('已清除殘留佔用紀錄！現在可自由調整庫存數量。', 'success');
+                }
+            });
+        }
+
         function openInstrumentModal(editId) {
             const inst = editId ? getInstrumentById(editId) : null;
             const noCal = !!(inst && inst.noCalibration);
             const accessoriesText = inst ? getInstAccessories(inst).join('\n') : '';
+            const activeBookings = inst ? getActiveBookingsForInstrument(inst.id, null, false) : [];
+            const hasStuckState = !!(inst && (activeBookings.length > 0 || ['BORROWED', 'PENDING_BORROW', 'PENDING_RETURN'].includes(inst.status) || inst.currentHolderId));
 
             openModal(`
                 <div class="p-5 sm:p-6 border-b border-slate-100 flex items-center justify-between">
@@ -6662,6 +6734,42 @@
                         <label class="block text-xs font-semibold text-slate-700 mb-1">內部配件清單 (選填，每行一項或逗號分隔；借用時可單獨勾選配件)</label>
                         <textarea id="f-inst-accessories" rows="3" placeholder="例如：&#10;主機&#10;等速採樣頭&#10;電源變壓器&#10;硬殼攜帶箱" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-line">${escapeHtml(accessoriesText)}</textarea>
                     </div>
+
+                    ${hasStuckState ? `
+                        <!-- 佔用與幽靈借出紀錄除錯清理區 -->
+                        <div class="p-3.5 rounded-2xl bg-rose-50/70 border border-rose-200 space-y-2.5">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="text-xs font-bold text-rose-900 flex items-center gap-1.5">
+                                    <i data-lucide="wrench" class="w-3.5 h-3.5 text-rose-600"></i>
+                                    目前佔用／借出紀錄 (${activeBookings.length} 筆)
+                                </div>
+                                <button type="button" onclick="forceClearInstrumentBookings('${escapeHtml(inst.id)}', '', true, this)" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold transition">
+                                    一鍵清除全部並重設「在庫可借」
+                                </button>
+                            </div>
+                            <p class="text-[11px] text-rose-800/80 leading-relaxed">若因舊測試單或已刪除成員（例如 <span class="font-mono">U_LINE_...</span>）殘留佔用，導致調降庫存數量時顯示「已借出」，可在此單筆清除或一鍵歸零。</p>
+                            ${activeBookings.length > 0 ? `
+                                <div class="space-y-1.5 max-h-36 overflow-y-auto">
+                                    ${activeBookings.map(b => {
+                                        const bu = getUserById(b.userId);
+                                        const bName = bu ? bu.name : `已刪除成員 (${b.userId})`;
+                                        const stTxt = b.status === 'PENDING' ? '待審核' : (b.pickupStatus === 'PICKED_UP' ? '已借出' : '已核准待取');
+                                        return `
+                                            <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-white border border-rose-200/70 text-[11px]">
+                                                <div class="min-w-0">
+                                                    <div class="font-bold text-slate-800 truncate">${escapeHtml(bName)} • ${stTxt}${b.qty > 1 ? ` ×${b.qty}` : ''}</div>
+                                                    <div class="text-slate-500 font-mono">${escapeHtml(b.startDate)} ~ ${escapeHtml(b.endDate)} (${escapeHtml(b.reqId)})</div>
+                                                </div>
+                                                ${b.reqId && b.reqId !== 'CURRENT_HOLD' ? `
+                                                    <button type="button" onclick="forceClearInstrumentBookings('${escapeHtml(inst.id)}', '${escapeHtml(b.reqId)}', false, this)" class="px-2 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 font-semibold shrink-0 transition">清除</button>
+                                                ` : ''}
+                                            </div>
+                                        `;
+                                    }).join('')}
+                                </div>
+                            ` : ''}
+                        </div>
+                    ` : ''}
 
                     <div class="flex items-center justify-between gap-2 pt-2">
                         ${inst ? `
