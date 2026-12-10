@@ -341,7 +341,7 @@
         const COMPANY_CONFIG = {
             GAS_API_URL: 'https://script.google.com/macros/s/AKfycbxb38eg9JA-QshBB_rk8FU7H1ddOK8rwjKmkattqTphhpAw0hnkg6UJMFDUkwFlRQZ5BA/exec',
             LINE_LIFF_ID: '2012946037-SKd4YbNa',
-            AUTO_SYNC_INTERVAL_MS: 30000
+            AUTO_SYNC_INTERVAL_MS: 15000
         };
 
         const STORAGE_KEY_CONFIG = 'instrumflow_company_config_v3';
@@ -1112,10 +1112,14 @@
                     state.currentUser = refreshedMe;
                     syncUserHeaderAndSwitches();
                     renderNavigation();
-                    // 若正在搜尋框內輸入中，僅刷新卡片區避免打斷輸入法
-                    if (state.currentView === 'inventory' && document.activeElement && document.activeElement.id === 'inventory-search-input') {
+                    state.lastSyncTimestamp = Date.now();
+                    // 編輯中防打斷保護：開啟表單或正在輸入框打字時，只更新背景資料、不重繪畫面
+                    if (silent && isUserEditingForm()) {
+                        state.pendingRenderAfterEdit = true;
+                    } else if (state.currentView === 'inventory' && document.activeElement && document.activeElement.id === 'inventory-search-input') {
                         renderInventoryCardsOnly();
                     } else {
+                        state.pendingRenderAfterEdit = false;
                         renderCurrentView();
                     }
                     renderLineMessages();
@@ -1130,9 +1134,54 @@
             }
         }
 
+        function isUserEditingForm() {
+            const backdrop = document.getElementById('modal-backdrop');
+            if (backdrop && !backdrop.classList.contains('hidden')) return true;
+            const active = document.activeElement;
+            if (!active) return false;
+            if (active.id === 'inventory-search-input') return false;
+            const tag = (active.tagName || '').toUpperCase();
+            if (tag === 'TEXTAREA' || tag === 'SELECT' || active.isContentEditable) return true;
+            if (tag === 'INPUT') {
+                const t = (active.type || 'text').toLowerCase();
+                if (t !== 'button' && t !== 'submit' && t !== 'reset' && t !== 'checkbox' && t !== 'radio') {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function flushPendingSyncRenderIfReady() {
+            if (state.pendingRenderAfterEdit && state.currentUser && !isUserEditingForm()) {
+                state.pendingRenderAfterEdit = false;
+                renderNavigation();
+                renderCurrentView();
+            }
+        }
+
         function startAutoSyncLoop() {
             if (state.syncTimerId) clearInterval(state.syncTimerId);
             if (!isCloudMode()) return;
+
+            if (!state.syncListenersBound) {
+                state.syncListenersBound = true;
+                // 切回分頁或手機切回 LINE 畫面時立即同步一次（3 秒節流避免連發）
+                document.addEventListener('visibilitychange', () => {
+                    if (document.visibilityState === 'visible' && state.currentUser && isCloudMode() && !state.cloudSyncing) {
+                        const elapsed = Date.now() - (state.lastSyncTimestamp || 0);
+                        if (elapsed >= 3000) {
+                            syncFromCloud(true);
+                        }
+                    }
+                });
+                // 離開輸入框後自動補上剛才暫緩的畫面刷新
+                document.addEventListener('focusout', () => {
+                    if (state.pendingRenderAfterEdit) {
+                        setTimeout(flushPendingSyncRenderIfReady, 150);
+                    }
+                });
+            }
+
             state.syncTimerId = setInterval(() => {
                 if (!state.cloudSyncing && document.visibilityState === 'visible') {
                     syncFromCloud(true);
@@ -4464,6 +4513,7 @@
             backdrop.classList.add('hidden');
             backdrop.classList.remove('flex');
             container.innerHTML = '';
+            flushPendingSyncRenderIfReady();
         }
 
         function showToast(message, type = 'info') {
