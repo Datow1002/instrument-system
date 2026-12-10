@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>孟義工程儀器借出歸還管理系統</title>
     <!-- PWA 桌面捷徑與 iOS/Android 全螢幕設定 -->
     <link rel="manifest" href="manifest.json">
@@ -60,8 +60,10 @@
         }
         /* 避免行動裝置橫向溢出與支援 PWA 安全區域 */
         html, body {
-            overflow-x: hidden;
+            overflow-x: clip;
+            touch-action: pan-x pan-y;
             -webkit-tap-highlight-color: transparent;
+            -webkit-text-size-adjust: 100%;
         }
         .safe-pt {
             padding-top: env(safe-area-inset-top);
@@ -176,7 +178,7 @@
     <!-- ===================================================================== -->
     <!-- 2. 主應用程式外殼 (登入後顯示)                                          -->
     <!-- ===================================================================== -->
-    <div id="app-shell" class="hidden min-h-screen flex flex-col md:flex-row">
+    <div id="app-shell" class="hidden h-[100dvh] overflow-hidden flex flex-col md:flex-row">
 
         <!-- 側邊導覽列 (Desktop) -->
         <aside id="sidebar" class="hidden md:flex md:flex-col md:w-64 lg:w-72 bg-slate-900 text-slate-300 shrink-0 border-r border-slate-800">
@@ -240,9 +242,9 @@
         </aside>
 
         <!-- 右側主內容區 -->
-        <div class="flex-1 flex flex-col min-w-0">
-            <!-- 頂部工具列 (支援 iOS 瀏海安全區與手機簡潔排版) -->
-            <header class="bg-white border-b border-slate-200 px-3 sm:px-4 lg:px-8 sticky top-0 z-30 safe-pt">
+        <div class="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
+            <!-- 頂部工具列 (鎖定於最上方不隨捲動消失，支援 iOS 瀏海安全區) -->
+            <header class="bg-white border-b border-slate-200 px-3 sm:px-4 lg:px-8 shrink-0 z-30 safe-pt">
                 <div class="h-14 sm:h-16 flex items-center justify-between gap-2">
                     <div class="flex items-center gap-2 sm:gap-3 min-w-0">
                         <button type="button" onclick="toggleMobileDrawer(true)" class="md:hidden p-2 -ml-1 rounded-xl text-slate-600 hover:bg-slate-100 shrink-0" aria-label="開啟選單">
@@ -315,7 +317,7 @@
             </div>
 
             <!-- 動態內容區 -->
-            <main id="main-content" class="flex-1 p-3 sm:p-4 lg:p-8 max-w-7xl w-full mx-auto space-y-5 sm:space-y-6 pb-28 md:pb-10">
+            <main id="main-content" class="flex-1 overflow-y-auto overscroll-y-contain p-3 sm:p-4 lg:p-8 max-w-7xl w-full mx-auto space-y-5 sm:space-y-6 pb-28 md:pb-10">
                 <!-- 由 JS 渲染各功能視圖 -->
             </main>
         </div>
@@ -331,8 +333,9 @@
     <!-- ===================================================================== -->
     <div id="line-drawer-overlay" onclick="toggleLineDrawer(false)" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-40 hidden"></div>
     <div id="line-drawer" class="fixed top-0 right-0 bottom-0 w-full max-w-md bg-line-chatbg z-50 transform translate-x-full transition-transform duration-200 flex flex-col shadow-2xl">
-        <!-- LINE 聊天室標頭 -->
-        <div class="h-16 px-4 bg-[#273246] text-white flex items-center justify-between shrink-0">
+        <!-- LINE 聊天室標頭 (支援 iOS 安全區避免被頂部狀態列遮擋) -->
+        <div class="bg-[#273246] text-white shrink-0 safe-pt">
+        <div class="h-14 sm:h-16 px-4 flex items-center justify-between">
             <div class="flex items-center gap-3">
                 <div class="w-10 h-10 rounded-full bg-line flex items-center justify-center text-white shadow">
                     <i data-lucide="bot" class="w-5 h-5"></i>
@@ -349,6 +352,7 @@
                 <i data-lucide="x" class="w-5 h-5"></i>
             </button>
         </div>
+        </div>
 
         <!-- 篩選收件對象提示 -->
         <div class="px-4 py-2 bg-[#1e2738]/90 text-[11px] text-slate-200 flex items-center justify-between">
@@ -364,7 +368,7 @@
         </div>
 
         <!-- 底部互動快捷指令 -->
-        <div class="p-3 bg-white border-t border-slate-200 flex items-center gap-2">
+        <div class="p-3 bg-white border-t border-slate-200 flex items-center gap-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
             <input id="line-bot-cmd-input" type="text" placeholder="輸入指令測試 (例如：查詢、警示)..." class="flex-1 bg-slate-100 rounded-full px-4 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-line" onkeydown="if(event.key==='Enter') handleLineBotCommand()">
             <button type="button" onclick="handleLineBotCommand()" class="px-4 py-2 rounded-full bg-line hover:bg-line-dark text-white text-xs font-semibold transition">傳送</button>
         </div>
@@ -4011,12 +4015,55 @@
                         </div>
                     </div>
 
-                    <!-- 個人申請單歷史紀錄 -->
+                    <!-- 個人申請單歷史紀錄 (手機卡片排版 + 電腦表格排版) -->
                     <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
-                        <div class="px-6 py-4 border-b border-slate-100">
+                        <div class="px-5 sm:px-6 py-4 border-b border-slate-100">
                             <h3 class="font-bold text-slate-900 text-sm">個人申請單歷史紀錄</h3>
                         </div>
-                        <div class="overflow-x-auto">
+
+                        <!-- 手機版卡片列表 -->
+                        <div class="md:hidden divide-y divide-slate-100">
+                            ${myReqs.length === 0 ? `
+                                <div class="px-5 py-8 text-center text-xs text-slate-400">尚無申請紀錄</div>
+                            ` : myReqs.map(req => {
+                                const inst = getInstrumentById(req.instrumentId);
+                                const tMeta = getRequestTypeMeta(req);
+                                const stBadge = req.status === 'APPROVED'
+                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                    : (req.status === 'REJECTED' ? 'bg-rose-50 text-rose-700 border-rose-200'
+                                    : (req.status === 'CANCELLED' ? 'bg-slate-100 text-slate-500 border-slate-200' : 'bg-amber-50 text-amber-700 border-amber-200'));
+                                const stText = req.status === 'APPROVED'
+                                    ? (req.type === 'RESERVE' && req.pickupStatus === 'WAITING' ? '已核准 (待取件)' : (req.pickupStatus === 'RETURNED' ? '已歸還結案' : '已核准'))
+                                    : (req.status === 'REJECTED' ? '已駁回' : (req.status === 'CANCELLED' ? '已取消' : '待審核'));
+                                return `
+                                    <div class="p-4 space-y-2">
+                                        <div class="flex items-center justify-between gap-2">
+                                            <div class="flex items-center gap-2 min-w-0">
+                                                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap shrink-0 ${tMeta.badge}">${tMeta.label}</span>
+                                                <span class="font-mono text-xs font-bold text-slate-700 truncate">${escapeHtml(req.id)}</span>
+                                            </div>
+                                            <span class="px-2.5 py-0.5 rounded-full border text-[11px] font-semibold whitespace-nowrap shrink-0 ${stBadge}">${stText}</span>
+                                        </div>
+                                        <div class="font-bold text-sm text-slate-900">
+                                            ${escapeHtml(inst ? `${inst.id} ${inst.name}` : req.instrumentId)}${getReqQty(req) > 1 ? ` ×${getReqQty(req)}` : ''}
+                                        </div>
+                                        <div class="text-xs text-slate-600 space-y-0.5">
+                                            <div class="font-mono text-[11px] text-slate-700 font-semibold">${escapeHtml(getReqStartDate(req))} ~ ${escapeHtml(getReqEndDate(req))}</div>
+                                            <div class="text-slate-500">${escapeHtml(req.projectCode)}｜${escapeHtml(req.purpose)}</div>
+                                        </div>
+                                        <div class="flex items-center justify-between gap-2 pt-1 text-[11px] text-slate-400">
+                                            <span>${escapeHtml(req.createdAt)}${req.reviewedBy ? ` • 審核：${escapeHtml(req.reviewedBy)}` : ''}</span>
+                                            ${req.status === 'PENDING' && (req.type === 'RESERVE' || req.type === 'BORROW') ? `
+                                                <button type="button" onclick="openCancelReservationModal('${escapeHtml(req.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 font-semibold shrink-0">撤回</button>
+                                            ` : ''}
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+
+                        <!-- 電腦版表格 -->
+                        <div class="hidden md:block overflow-x-auto">
                             <table class="w-full text-left text-xs">
                                 <thead class="bg-slate-50 text-slate-500 border-b border-slate-200">
                                     <tr>
@@ -4042,12 +4089,12 @@
                                             : (req.status === 'REJECTED' ? '已駁回' : (req.status === 'CANCELLED' ? '已取消' : '待審核'));
                                         return `
                                             <tr class="hover:bg-slate-50/60">
-                                                <td class="px-5 py-3.5">
+                                                <td class="px-5 py-3.5 whitespace-nowrap">
                                                     <div class="font-mono font-bold text-slate-800">${escapeHtml(req.id)}</div>
                                                     <div class="text-[11px] text-slate-400">${escapeHtml(req.createdAt)}</div>
                                                 </td>
-                                                <td class="px-5 py-3.5">
-                                                    <span class="px-2 py-0.5 rounded-full font-semibold ${tMeta.badge}">${tMeta.label}</span>
+                                                <td class="px-5 py-3.5 whitespace-nowrap">
+                                                    <span class="inline-block px-2.5 py-0.5 rounded-full font-semibold whitespace-nowrap ${tMeta.badge}">${tMeta.label}</span>
                                                 </td>
                                                 <td class="px-5 py-3.5 font-medium text-slate-800">${escapeHtml(inst ? `${inst.id} ${inst.name}` : req.instrumentId)}${getReqQty(req) > 1 ? ` ×${getReqQty(req)}` : ''}</td>
                                                 <td class="px-5 py-3.5 text-slate-600">
@@ -4056,7 +4103,7 @@
                                                 </td>
                                                 <td class="px-5 py-3.5">
                                                     <div class="flex items-center gap-2 flex-wrap">
-                                                        <span class="px-2.5 py-1 rounded-full border font-semibold ${stBadge}">${stText}</span>
+                                                        <span class="inline-block px-2.5 py-1 rounded-full border font-semibold whitespace-nowrap ${stBadge}">${stText}</span>
                                                         ${req.status === 'PENDING' && (req.type === 'RESERVE' || req.type === 'BORROW') ? `
                                                             <button type="button" onclick="openCancelReservationModal('${escapeHtml(req.id)}')" class="text-[11px] text-rose-600 hover:underline font-semibold">撤回</button>
                                                         ` : ''}
@@ -6807,6 +6854,11 @@
                 await initLiffIfConfigured();
             }
         };
+
+        // 鎖定行動裝置雙指縮放 (iOS Safari gesturestart)
+        document.addEventListener('gesturestart', function (e) { e.preventDefault(); }, { passive: false });
+        document.addEventListener('gesturechange', function (e) { e.preventDefault(); }, { passive: false });
+        document.addEventListener('gestureend', function (e) { e.preventDefault(); }, { passive: false });
     </script>
 </body>
 </html>
