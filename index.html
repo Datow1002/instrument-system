@@ -667,7 +667,7 @@
         /**
          * 取得指定儀器目前有效之「已借出／已預借／待審核」佔用時段
          */
-        function getActiveBookingsForInstrument(instId, excludeReqId = null) {
+        function getActiveBookingsForInstrument(instId, excludeReqId = null, includeLegacyHold = true) {
             const bookings = [];
             const inst = getInstrumentById(instId);
             const today = getDateOffset(0);
@@ -713,14 +713,19 @@
                 });
             });
 
-            // 舊版相容：若單台儀器為借出中但沒有活動單據，補上一筆佔用時段
-            if (inst && (inst.status === 'BORROWED' || inst.status === 'PENDING_RETURN') && inst.currentHolderId) {
+            // 舊版相容：僅在明確允許且該持有人沒有「已核准歸還紀錄」時，才補上舊版佔用時段（避免歸還後幽靈復活）
+            if (includeLegacyHold && inst && (inst.status === 'BORROWED' || inst.status === 'PENDING_RETURN') && inst.currentHolderId) {
                 const hasMatchingHolder = bookings.some(b =>
                     b.status === 'APPROVED' &&
                     String(b.userId) === String(inst.currentHolderId) &&
                     b.pickupStatus !== 'WAITING'
                 );
-                if (!hasMatchingHolder) {
+                const hasApprovedReturnByHolder = state.requests.some(r =>
+                    r && r.type === 'RETURN' && r.status === 'APPROVED' &&
+                    String(r.instrumentId) === String(instId) &&
+                    String(r.userId) === String(inst.currentHolderId)
+                );
+                if (!hasMatchingHolder && !hasApprovedReturnByHolder) {
                     const due = normalizeDateStr(inst.currentDueDate) || today;
                     const isOverdue = due < today;
                     bookings.push({
@@ -819,7 +824,7 @@
         function syncInstrumentDerivedStatus(inst) {
             if (!inst || inst.status === 'DISABLED' || inst.status === 'CALIBRATING') return;
             const total = getInstTotalQty(inst);
-            const bookings = getActiveBookingsForInstrument(inst.id);
+            const bookings = getActiveBookingsForInstrument(inst.id, null, false);
             const pickedUp = bookings.filter(b => b.status === 'APPROVED' && b.pickupStatus === 'PICKED_UP');
             const pendingRet = state.requests.some(r => r && r.type === 'RETURN' && r.status === 'PENDING' && String(r.instrumentId) === String(inst.id));
             const pendingImm = bookings.some(b => b.type === 'BORROW' && b.status === 'PENDING');
@@ -5405,7 +5410,7 @@
                                 String(r.instrumentId) === String(inst.id) &&
                                 String(r.userId) === String(req.userId) &&
                                 r.pickupStatus !== 'RETURNED' &&
-                                (!req.targetBorrowReqId || String(r.id) === String(req.targetBorrowReqId))
+                                (!req.targetBorrowReqId || req.targetBorrowReqId === 'CURRENT_HOLD' || String(r.id) === String(req.targetBorrowReqId))
                             );
                             if (activeBorrowReq) {
                                 const actualRetDate = getReqEndDate(req) || getDateOffset(0);
@@ -5503,7 +5508,7 @@
                                 String(r.instrumentId) === String(inst.id) &&
                                 String(r.userId) === String(req.userId) &&
                                 r.pickupStatus !== 'RETURNED' &&
-                                (!req.targetBorrowReqId || String(r.id) === String(req.targetBorrowReqId))
+                                (!req.targetBorrowReqId || req.targetBorrowReqId === 'CURRENT_HOLD' || String(r.id) === String(req.targetBorrowReqId))
                             );
                             if (activeBorrowReq) {
                                 const actualRetDate = getReqEndDate(req) || getDateOffset(0);
