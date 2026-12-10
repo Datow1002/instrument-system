@@ -2501,6 +2501,16 @@
             `;
         }
 
+        function canManageUserLeave(target) {
+            if (!state.currentUser || !target) return false;
+            if (isRealSuperAdmin()) return true;
+            if (String(target.id) === String(state.currentUser.id)) return true;
+            const myRole = state.currentUser.role;
+            const targetRole = target.role;
+            const mutualRoles = ['INSTRUMENT_ADMIN', 'CALIBRATION_ADMIN'];
+            return mutualRoles.includes(myRole) && mutualRoles.includes(targetRole);
+        }
+
         function renderAdminDelegationSummaryCard() {
             if (!state.currentUser) return '';
             const effRole = getEffectiveRole();
@@ -2511,6 +2521,13 @@
             const instAdmins = approved.filter(u => u.role === 'INSTRUMENT_ADMIN');
             const calAdmins = approved.filter(u => u.role === 'CALIBRATION_ADMIN');
             const superAdmins = approved.filter(u => u.role === 'SUPER_ADMIN');
+
+            const pendingForMe = approved.filter(u =>
+                u.leaveApprovalStatus === 'PENDING_CONFIRM' &&
+                u.onLeave !== true &&
+                (String(u.deputyUserId || '') === String(state.currentUser.id) || canManageUserLeave(u)) &&
+                String(u.id) !== String(state.currentUser.id)
+            );
 
             const formatRoleRow = (title, scopeDesc, list, badgeColor) => {
                 if (list.length === 0) {
@@ -2527,14 +2544,17 @@
                 return list.map(u => {
                     const dep = u.deputyUserId ? getUserById(u.deputyUserId) : null;
                     const isMe = String(u.id) === String(state.currentUser.id);
+                    const canManage = canManageUserLeave(u) && !state.previewRole;
                     let statusBadge = '<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">在班中</span>';
                     if (u.onLeave === true) {
                         statusBadge = `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-bold">請假中 → ${escapeHtml(dep ? dep.name : '備援')}代理</span>`;
+                    } else if (u.leaveApprovalStatus === 'PENDING_CONFIRM') {
+                        statusBadge = `<span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 border border-indigo-300 text-[10px] font-bold">待 ${escapeHtml(dep ? dep.name : '代理人')} 核定</span>`;
                     } else if (u.role === 'SUPER_ADMIN' && u.notifyEnabled === false) {
                         statusBadge = '<span class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[10px] font-bold">日常通知已靜音</span>';
                     }
                     return `
-                        <div class="p-3.5 rounded-2xl ${u.onLeave ? 'bg-amber-50/50 border-amber-200' : 'bg-slate-50/80 border-slate-200/80'} border flex flex-col justify-between gap-1.5">
+                        <div class="p-3.5 rounded-2xl ${u.onLeave ? 'bg-amber-50/50 border-amber-200' : 'bg-slate-50/80 border-slate-200/80'} border flex flex-col justify-between gap-2">
                             <div class="flex items-center justify-between gap-2 flex-wrap">
                                 <div class="flex items-center gap-1.5">
                                     <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${badgeColor}">${title}</span>
@@ -2546,6 +2566,18 @@
                                 <span>${scopeDesc}</span>
                                 ${dep ? `<span class="text-indigo-700 font-medium">代理人：${escapeHtml(dep.name)}</span>` : ''}
                             </div>
+                            ${canManage ? `
+                                <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-200/60">
+                                    <button type="button" onclick="openNotifyAndLeaveModal('${escapeHtml(u.id)}')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-semibold transition">
+                                        ${isMe ? '調整我的設定' : '互相核定／代設'}
+                                    </button>
+                                    ${u.onLeave === true ? `
+                                        <button type="button" onclick="quickEndLeaveMode('${escapeHtml(u.id)}', this)" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-semibold transition">
+                                            結束請假
+                                        </button>
+                                    ` : ''}
+                                </div>
+                            ` : ''}
                         </div>
                     `;
                 }).join('');
@@ -2560,11 +2592,11 @@
                             <h4 class="font-bold text-slate-900 text-sm flex items-center gap-2">
                                 <i data-lucide="arrow-left-right" class="w-4 h-4 text-indigo-600"></i> 管理層分權通知與互相代理狀態
                             </h4>
-                            <p class="text-[11px] text-slate-500 mt-0.5">設備與校正管理員平時各司其職；開啟請假模式後，LINE 通知與系統審核權限將同步暫時移交給代理人。</p>
+                            <p class="text-[11px] text-slate-500 mt-0.5">儀器管理者與校正管理員可<strong>直接互相核定或解除請假代理（不需透過總管理者）</strong>；代理期間同時暫時取得對方系統審核權限。</p>
                         </div>
                         <div class="flex flex-wrap items-center gap-2 shrink-0">
                             ${isCurrentOnLeave ? `
-                                <button type="button" onclick="quickEndLeaveMode(this)" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold flex items-center gap-1.5 transition shadow-sm">
+                                <button type="button" onclick="quickEndLeaveMode('${escapeHtml(state.currentUser.id)}', this)" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold flex items-center gap-1.5 transition shadow-sm">
                                     <i data-lucide="sun" class="w-3.5 h-3.5"></i> 結束請假・恢復在班
                                 </button>
                             ` : ''}
@@ -2575,6 +2607,27 @@
                             ` : ''}
                         </div>
                     </div>
+
+                    ${pendingForMe.length > 0 ? `
+                        <div class="space-y-2">
+                            ${pendingForMe.map(p => {
+                                const pRole = (ROLES[p.role] || ROLES.GENERAL_USER).label;
+                                return `
+                                    <div class="p-3.5 rounded-2xl bg-indigo-50 border border-indigo-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                        <div class="text-xs text-indigo-950">
+                                            <span class="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[10px] font-bold mr-1.5">待您核定</span>
+                                            <strong>${escapeHtml(p.name)}（${escapeHtml(pRole)}）</strong> 申請開啟請假模式，請您核定接手其 LINE 通知與系統審核權限。
+                                        </div>
+                                        <div class="flex items-center gap-2 shrink-0">
+                                            <button type="button" onclick="approveMutualLeave('${escapeHtml(p.id)}', false, this)" class="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold transition">退回</button>
+                                            <button type="button" onclick="approveMutualLeave('${escapeHtml(p.id)}', true, this)" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition shadow-sm">核定接手代理</button>
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    ` : ''}
+
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                         ${formatRoleRow('儀器管理者', 'LINE：僅收借出・預借・歸還', instAdmins, 'bg-sky-50 text-sky-700 border-sky-200')}
                         ${formatRoleRow('校正管理員', 'LINE：僅收校正到期・報告異動', calAdmins, 'bg-amber-50 text-amber-700 border-amber-200')}
@@ -2584,39 +2637,53 @@
             `;
         }
 
-        async function quickEndLeaveMode(triggerBtn = null) {
-            if (!state.currentUser) return;
-            const userId = state.currentUser.id;
+        async function approveMutualLeave(targetUserId, approved, triggerBtn = null) {
+            const target = getUserById(targetUserId);
+            if (!target || !canManageUserLeave(target)) return;
+            const onLeave = !!approved;
+            const leaveApprovalStatus = approved ? 'CONFIRMED' : '';
+            const leaveApprovedBy = approved ? state.currentUser.name : '';
             const auditLog = {
                 id: 'LOG-' + Date.now(),
                 time: formatNowDateTime(),
                 actor: state.currentUser.name,
-                action: `「${state.currentUser.name}」結束請假模式恢復在班`,
-                note: '恢復原職責 LINE 通知與權限'
+                action: approved
+                    ? `核定「${target.name}」請假並接手職務代理`
+                    : `退回「${target.name}」請假代理申請`,
+                note: approved ? '代理人已同步取得對方系統權限與 LINE 通知' : '維持原在班狀態'
             };
+
             const applyLocal = () => {
                 state.users.forEach(u => {
                     if (!u) return;
-                    if (String(u.id) === String(userId) || (state.currentUser.lineId && u.lineId && String(u.lineId) === String(state.currentUser.lineId))) {
-                        u.onLeave = false;
+                    if (String(u.id) === String(targetUserId) || (target.lineId && u.lineId && String(u.lineId) === String(target.lineId))) {
+                        u.onLeave = onLeave;
+                        u.leaveApprovalStatus = leaveApprovalStatus;
+                        u.leaveApprovedBy = leaveApprovedBy;
                     }
                 });
-                state.currentUser.onLeave = false;
                 state.auditLogs.unshift(auditLog);
             };
-            await withActionLock('end_leave_' + userId, triggerBtn, async () => {
+
+            await withActionLock('approve_leave_' + targetUserId, triggerBtn, async () => {
                 if (isCloudMode()) {
                     try {
-                        const res = await cloudApiCall('updateNotificationSettings', { userId, onLeave: false, auditLog });
+                        const res = await cloudApiCall('updateNotificationSettings', {
+                            userId: targetUserId,
+                            onLeave,
+                            leaveApprovalStatus,
+                            leaveApprovedBy,
+                            auditLog
+                        });
                         if (!res || !res.ok) {
-                            showToast((res && res.error) ? res.error : '恢復在班失敗', 'error');
+                            showToast((res && res.error) ? res.error : '核定失敗', 'error');
                             return;
                         }
                         applyLocal();
                         syncUserHeaderAndSwitches();
                         renderNavigation();
                         renderCurrentView();
-                        showToast('已結束請假模式並恢復正常接收通知！', 'success');
+                        showToast(approved ? `已核定「${target.name}」的請假，您已暫時取得對方代理權限！` : `已退回「${target.name}」的請假申請。`, approved ? 'success' : 'info');
                     } catch (err) {
                         showToast(`操作失敗：${err.message}`, 'error');
                     }
@@ -2625,7 +2692,67 @@
                     syncUserHeaderAndSwitches();
                     renderNavigation();
                     renderCurrentView();
-                    showToast('已結束請假模式並恢復正常接收通知！', 'success');
+                    showToast(approved ? `已核定「${target.name}」的請假，您已暫時取得對方代理權限！` : `已退回「${target.name}」的請假申請。`, approved ? 'success' : 'info');
+                }
+            });
+        }
+
+        async function quickEndLeaveMode(targetUserId = null, triggerBtn = null) {
+            if (!state.currentUser) return;
+            const uid = targetUserId || state.currentUser.id;
+            const target = getUserById(uid);
+            if (!target || !canManageUserLeave(target)) return;
+            const auditLog = {
+                id: 'LOG-' + Date.now(),
+                time: formatNowDateTime(),
+                actor: state.currentUser.name,
+                action: `結束「${target.name}」請假模式恢復在班`,
+                note: '恢復原職責 LINE 通知與權限'
+            };
+            const applyLocal = () => {
+                state.users.forEach(u => {
+                    if (!u) return;
+                    if (String(u.id) === String(uid) || (target.lineId && u.lineId && String(u.lineId) === String(target.lineId))) {
+                        u.onLeave = false;
+                        u.leaveApprovalStatus = '';
+                        u.leaveApprovedBy = '';
+                    }
+                });
+                if (state.currentUser && (String(state.currentUser.id) === String(uid) || (target.lineId && state.currentUser.lineId && String(state.currentUser.lineId) === String(target.lineId)))) {
+                    state.currentUser.onLeave = false;
+                    state.currentUser.leaveApprovalStatus = '';
+                    state.currentUser.leaveApprovedBy = '';
+                }
+                state.auditLogs.unshift(auditLog);
+            };
+            await withActionLock('end_leave_' + uid, triggerBtn, async () => {
+                if (isCloudMode()) {
+                    try {
+                        const res = await cloudApiCall('updateNotificationSettings', {
+                            userId: uid,
+                            onLeave: false,
+                            leaveApprovalStatus: '',
+                            leaveApprovedBy: '',
+                            auditLog
+                        });
+                        if (!res || !res.ok) {
+                            showToast((res && res.error) ? res.error : '恢復在班失敗', 'error');
+                            return;
+                        }
+                        applyLocal();
+                        syncUserHeaderAndSwitches();
+                        renderNavigation();
+                        renderCurrentView();
+                        showToast(`已結束「${target.name}」的請假模式並恢復正常接收通知！`, 'success');
+                    } catch (err) {
+                        showToast(`操作失敗：${err.message}`, 'error');
+                    }
+                } else {
+                    applyLocal();
+                    syncUserHeaderAndSwitches();
+                    renderNavigation();
+                    renderCurrentView();
+                    showToast(`已結束「${target.name}」的請假模式並恢復正常接收通知！`, 'success');
                 }
             });
         }
@@ -6604,8 +6731,8 @@
             const target = getUserById(uid);
             if (!target) return;
             const isSelf = String(target.id) === String(state.currentUser.id);
-            if (!isRealSuperAdmin() && !isSelf) {
-                showToast('僅總管理者可調整其他成員的通知與代理設定。', 'error');
+            if (!canManageUserLeave(target)) {
+                showToast('您沒有權限調整此成員的通知與代理設定。', 'error');
                 return;
             }
             if (target.role === 'GENERAL_USER') {
@@ -6615,10 +6742,13 @@
 
             const rInfo = ROLES[target.role] || ROLES.GENERAL_USER;
             const notifyEnabled = target.notifyEnabled !== false;
-            const onLeave = target.onLeave === true;
+            const onLeave = target.onLeave === true || target.leaveApprovalStatus === 'PENDING_CONFIRM';
+            const isMutualRole = target.role === 'INSTRUMENT_ADMIN' || target.role === 'CALIBRATION_ADMIN';
+            const defaultMode = (!isSelf || target.onLeave === true) ? 'IMMEDIATE' : 'PENDING_CONFIRM';
+
             let currentDeputyId = String(target.deputyUserId || '');
             let autoSuggested = false;
-            if (!currentDeputyId && (target.role === 'INSTRUMENT_ADMIN' || target.role === 'CALIBRATION_ADMIN')) {
+            if (!currentDeputyId && isMutualRole) {
                 const counterpartRole = target.role === 'INSTRUMENT_ADMIN' ? 'CALIBRATION_ADMIN' : 'INSTRUMENT_ADMIN';
                 const counterpart = state.users.find(u =>
                     u && u.approvalStatus !== 'PENDING' && u.active !== false && u.role === counterpartRole && String(u.id) !== String(target.id)
@@ -6642,14 +6772,14 @@
                 <div class="p-6 border-b border-slate-100 flex items-center justify-between">
                     <div>
                         <h3 class="font-bold text-slate-900 text-lg">通知設定與請假職務代理</h3>
-                        <p class="text-xs text-slate-500 mt-0.5">分權推播路由・請假期間自動轉寄 LINE 並暫時授與審核權限</p>
+                        <p class="text-xs text-slate-500 mt-0.5">${isSelf ? '分權推播路由・請假可由對方互相核定，不需透過總管理者' : `正在為「${escapeHtml(target.name)}」直接互相核定／調整代理狀態`}</p>
                     </div>
                     <button type="button" onclick="closeModal()" class="p-1.5 rounded-xl hover:bg-slate-100 text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
                 </div>
                 <div class="p-6 space-y-4">
                     <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
                         <div>
-                            <div class="font-bold text-slate-900 text-sm">${escapeHtml(target.name)}</div>
+                            <div class="font-bold text-slate-900 text-sm">${escapeHtml(target.name)}${isSelf ? '（我）' : ''}</div>
                             <div class="text-xs text-slate-500 mt-0.5">${escapeHtml(target.dept || '')}</div>
                         </div>
                         <span class="px-3 py-1 rounded-full text-xs font-semibold border ${rInfo.badgeClass}">${rInfo.label}</span>
@@ -6676,9 +6806,23 @@
                         <input id="f-nl-on-leave" type="checkbox" ${onLeave ? 'checked' : ''} class="mt-0.5 w-4 h-4 rounded accent-amber-600">
                         <div class="text-xs">
                             <div class="font-bold text-amber-900">開啟請假代理模式</div>
-                            <div class="text-amber-800/80 mt-0.5 leading-relaxed">開啟後，您的 LINE 通知將自動轉發給下方指定代理人，且代理人會<strong>同時暫時取得您的系統審核與管理權限</strong>，直到您取消請假為止。</div>
+                            <div class="text-amber-800/80 mt-0.5 leading-relaxed">開啟後，LINE 通知將自動轉發給代理人，且代理人會<strong>同時暫時取得系統審核與管理權限</strong>，直到解除請假為止。</div>
                         </div>
                     </label>
+
+                    ${isMutualRole && isSelf ? `
+                        <div class="p-3.5 rounded-2xl bg-indigo-50/60 border border-indigo-200 space-y-2">
+                            <div class="text-xs font-bold text-indigo-950">請假核定方式（免經總管理者）</div>
+                            <label class="flex items-center gap-2 text-xs text-indigo-900 cursor-pointer">
+                                <input type="radio" name="f-nl-mode" value="PENDING_CONFIRM" ${defaultMode === 'PENDING_CONFIRM' ? 'checked' : ''} class="accent-indigo-600">
+                                <span>送出請假並發送 LINE 通知，由指定代理人按「核定接手」後生效</span>
+                            </label>
+                            <label class="flex items-center gap-2 text-xs text-indigo-900 cursor-pointer">
+                                <input type="radio" name="f-nl-mode" value="IMMEDIATE" ${defaultMode === 'IMMEDIATE' ? 'checked' : ''} class="accent-indigo-600">
+                                <span>已與代理人口頭確認，儲存後立即生效</span>
+                            </label>
+                        </div>
+                    ` : ''}
 
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1.5">指定職務代理人${autoSuggested ? ' <span class="text-indigo-600 font-normal">（已為您預選互相代理管理員）</span>' : ''}</label>
@@ -6701,16 +6845,23 @@
 
         async function submitNotifyAndLeaveSettings(userId, triggerBtn = null) {
             const target = getUserById(userId);
-            if (!target) return;
+            if (!target || !canManageUserLeave(target)) return;
             const notifyCheckbox = document.getElementById('f-nl-notify-enabled');
             const notifyEnabled = notifyCheckbox ? notifyCheckbox.checked : (target.notifyEnabled !== false);
-            const onLeave = !!document.getElementById('f-nl-on-leave')?.checked;
+            const wantsLeave = !!document.getElementById('f-nl-on-leave')?.checked;
             const deputyUserId = String(document.getElementById('f-nl-deputy')?.value || '').trim();
 
-            if (onLeave && deputyUserId && deputyUserId === String(userId)) {
+            if (wantsLeave && deputyUserId && deputyUserId === String(userId)) {
                 showToast('職務代理人不可指定為自己。', 'warning');
                 return;
             }
+
+            const modeEl = document.querySelector('input[name="f-nl-mode"]:checked');
+            const leaveMode = modeEl ? modeEl.value : 'IMMEDIATE';
+            const isPendingConfirm = wantsLeave && leaveMode === 'PENDING_CONFIRM' && !!deputyUserId;
+            const onLeave = wantsLeave && !isPendingConfirm;
+            const leaveApprovalStatus = isPendingConfirm ? 'PENDING_CONFIRM' : (onLeave ? 'CONFIRMED' : '');
+            const leaveApprovedBy = onLeave ? state.currentUser.name : '';
 
             const deputyObj = deputyUserId ? getUserById(deputyUserId) : null;
             const auditLog = {
@@ -6718,7 +6869,7 @@
                 time: formatNowDateTime(),
                 actor: state.currentUser.name,
                 action: `更新「${target.name}」通知／請假代理設定`,
-                note: `${target.role === 'SUPER_ADMIN' ? (notifyEnabled ? '開啟日常通知' : '靜音日常通知') + '；' : ''}${onLeave ? '請假中' : '在班'}${deputyObj ? '；代理人：' + deputyObj.name : ''}`
+                note: `${target.role === 'SUPER_ADMIN' ? (notifyEnabled ? '開啟日常通知' : '靜音日常通知') + '；' : ''}${isPendingConfirm ? '申請請假待代理人核定' : (onLeave ? '請假中（已核定生效）' : '在班')}${deputyObj ? '；代理人：' + deputyObj.name : ''}`
             };
 
             const applyLocalUpdate = () => {
@@ -6728,12 +6879,16 @@
                         u.notifyEnabled = notifyEnabled;
                         u.onLeave = onLeave;
                         u.deputyUserId = deputyUserId;
+                        u.leaveApprovalStatus = leaveApprovalStatus;
+                        u.leaveApprovedBy = leaveApprovedBy;
                     }
                 });
                 if (state.currentUser && (String(state.currentUser.id) === String(userId) || (target.lineId && state.currentUser.lineId && String(state.currentUser.lineId) === String(target.lineId)))) {
                     state.currentUser.notifyEnabled = notifyEnabled;
                     state.currentUser.onLeave = onLeave;
                     state.currentUser.deputyUserId = deputyUserId;
+                    state.currentUser.leaveApprovalStatus = leaveApprovalStatus;
+                    state.currentUser.leaveApprovedBy = leaveApprovedBy;
                 }
                 state.auditLogs.unshift(auditLog);
             };
@@ -6746,6 +6901,8 @@
                             notifyEnabled,
                             onLeave,
                             deputyUserId,
+                            leaveApprovalStatus,
+                            leaveApprovedBy,
                             auditLog
                         });
                         if (!res || !res.ok) {
@@ -6757,7 +6914,23 @@
                         syncUserHeaderAndSwitches();
                         renderNavigation();
                         renderCurrentView();
-                        showToast('通知與請假代理設定已同步至雲端！', 'success');
+                        if (isPendingConfirm && deputyObj && deputyObj.lineId) {
+                            dispatchLineBotNotification({
+                                category: 'MUTUAL_LEAVE_REQUEST',
+                                targetLineId: deputyObj.lineId,
+                                recipients: deputyObj.name,
+                                title: `📋 職務代理核定通知：${target.name} 申請請假`,
+                                badge: '請假待核定',
+                                badgeColor: 'bg-indigo-600',
+                                lines: [
+                                    `申請人：${target.name}（${(ROLES[target.role] || ROLES.GENERAL_USER).label}）`,
+                                    `指定代理人：${deputyObj.name}`,
+                                    `說明：請進入系統「總覽儀表板」點擊「核定接手代理」，即可接手 LINE 通知與暫代系統權限。`
+                                ],
+                                footerNote: '本流程由管理員互相核定，不需透過總管理者'
+                            });
+                        }
+                        showToast(isPendingConfirm ? `已送出請假申請並通知「${deputyObj.name}」核定！` : '通知與請假代理設定已同步至雲端！', 'success');
                     } catch (err) {
                         showToast(`儲存失敗：${err.message}`, 'error');
                     }
@@ -6767,7 +6940,7 @@
                     syncUserHeaderAndSwitches();
                     renderNavigation();
                     renderCurrentView();
-                    showToast('通知與請假代理設定已更新！', 'success');
+                    showToast(isPendingConfirm ? `已送出請假申請，等待「${deputyObj.name}」核定！` : '通知與請假代理設定已更新！', 'success');
                 }
             });
         }
