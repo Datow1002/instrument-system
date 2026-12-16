@@ -229,6 +229,10 @@
                     <span class="flex items-center gap-2"><i data-lucide="bell-ring" class="w-4 h-4 text-amber-400"></i> 通知與請假代理</span>
                     <span id="mobile-notify-leave-badge" class="px-2 py-0.5 rounded-lg bg-slate-700 text-slate-200 text-[11px]">正常</span>
                 </button>
+                <button id="btn-mobile-my-pin" type="button" onclick="toggleMobileDrawer(false); openUserPinModal();" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-semibold flex items-center justify-between transition">
+                    <span class="flex items-center gap-2"><i data-lucide="key-round" class="w-4 h-4 text-emerald-400"></i> 我的登入 PIN 碼</span>
+                    <span id="mobile-my-pin-badge" class="px-2 py-0.5 rounded-lg bg-slate-700 text-slate-200 text-[11px]">未設定</span>
+                </button>
                 <button type="button" onclick="toggleMobileDrawer(false); openFontSizeModal();" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-semibold flex items-center justify-between transition">
                     <span class="flex items-center gap-2"><i data-lucide="type" class="w-4 h-4 text-line"></i> 畫面字型大小</span>
                     <span id="mobile-font-size-badge" class="px-2 py-0.5 rounded-lg bg-slate-700 text-slate-200 text-[11px]">標準</span>
@@ -270,6 +274,12 @@
                         <button id="btn-font-size" type="button" onclick="openFontSizeModal()" title="調整畫面字型大小" class="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition flex items-center gap-1 text-xs font-bold">
                             <span>Aa</span>
                             <span id="header-font-size-label" class="hidden lg:inline font-semibold text-[11px] text-slate-500">標準</span>
+                        </button>
+
+                        <!-- 個人 PWA 登入 PIN 碼設定快捷鈕 (所有成員皆可自由設定) -->
+                        <button id="btn-header-my-pin" type="button" onclick="openUserPinModal()" title="設定或修改我的 PWA 登入 PIN 碼" class="p-2 sm:px-2.5 sm:py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200/80 transition flex items-center gap-1 text-xs font-semibold">
+                            <i data-lucide="key-round" class="w-4 h-4"></i>
+                            <span id="header-my-pin-label" class="hidden lg:inline">我的 PIN</span>
                         </button>
 
                         <!-- 管理員專屬：通知開關與請假職務代理設定 -->
@@ -610,6 +620,10 @@
             unreadLineCount: 0,
             busyActions: new Set(),
             multiSelectIds: new Set(),
+            adminPinMap: {},
+            adminPinLoaded: false,
+            adminPinLoading: false,
+            revealedPinUserIds: new Set(),
             filters: {
                 search: '',
                 status: 'ALL',
@@ -2138,6 +2152,10 @@
             state.pendingUser = null;
             state.previewRole = null;
             state.multiSelectIds.clear();
+            state.adminPinMap = {};
+            state.adminPinLoaded = false;
+            state.adminPinLoading = false;
+            state.revealedPinUserIds.clear();
             updateFloatingMultiSelectBar();
             document.getElementById('app-shell').classList.add('hidden');
             document.getElementById('login-screen').classList.remove('hidden');
@@ -2216,6 +2234,16 @@
                     lineBotBtn.classList.add('hidden');
                     toggleLineDrawer(false);
                 }
+            }
+
+            const hPinLabel = document.getElementById('header-my-pin-label');
+            const mPinBadge = document.getElementById('mobile-my-pin-badge');
+            if (hPinLabel) hPinLabel.textContent = u.hasPin ? 'PIN 已設' : '設定 PIN';
+            if (mPinBadge) {
+                mPinBadge.textContent = u.hasPin ? '已設定' : '未設定';
+                mPinBadge.className = u.hasPin
+                    ? 'px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 text-[11px] font-semibold'
+                    : 'px-2 py-0.5 rounded-lg bg-slate-700 text-slate-300 text-[11px]';
             }
 
             const isAdminAccount = !!(u.role && u.role !== 'GENERAL_USER');
@@ -4839,7 +4867,42 @@
          * 視圖 6：總管理者專屬 - 人員考核、加入審核與刪除管理
          * ====================================================================
          */
+        async function loadAdminUserPins(force = false) {
+            if (!isRealSuperAdmin() || !isCloudMode() || !state.currentUser) return;
+            if (state.adminPinLoading || (state.adminPinLoaded && !force)) return;
+            state.adminPinLoading = true;
+            try {
+                const res = await cloudApiCall('getUsersWithPins', { actorUserId: state.currentUser.id });
+                if (res && res.ok && res.pins) {
+                    state.adminPinMap = res.pins;
+                    state.adminPinLoaded = true;
+                    if (state.currentView === 'users') renderCurrentView();
+                }
+            } catch (err) {
+                console.warn('載入成員 PIN 碼失敗:', err);
+            } finally {
+                state.adminPinLoading = false;
+            }
+        }
+
+        function toggleRevealUserPin(userId) {
+            if (!isRealSuperAdmin()) return;
+            const uid = String(userId);
+            if (state.revealedPinUserIds.has(uid)) {
+                state.revealedPinUserIds.delete(uid);
+            } else {
+                state.revealedPinUserIds.add(uid);
+                if (isCloudMode() && !state.adminPinLoaded) {
+                    loadAdminUserPins(true);
+                }
+            }
+            renderCurrentView();
+        }
+
         function renderUsersView() {
+            if (isRealSuperAdmin() && isCloudMode() && !state.adminPinLoaded && !state.adminPinLoading) {
+                setTimeout(() => loadAdminUserPins(false), 10);
+            }
             const pendingUsers = state.users.filter(u => u && (u.approvalStatus === 'PENDING' || u.active === false));
             const approvedUsers = state.users.filter(u => u && u.approvalStatus !== 'PENDING' && u.active !== false);
 
@@ -4934,10 +4997,20 @@
                                                 const dep = getUserById(u.deputyUserId);
                                                 return dep ? `<span class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-medium">代理人：${escapeHtml(dep.name)}</span>` : '';
                                             })() : ''}
-                                            ${u.hasPin
-                                                ? '<span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-semibold">已設 PIN</span>'
-                                                : '<span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-500 text-[11px] font-medium">未設 PIN</span>'
-                                            }
+                                            ${u.hasPin ? (() => {
+                                                const uidStr = String(u.id);
+                                                const isRevealed = state.revealedPinUserIds.has(uidStr);
+                                                const rawPin = state.adminPinMap[uidStr] || u.pin || '';
+                                                const pinTxt = isRevealed ? (rawPin || (state.adminPinLoading ? '讀取中...' : '未同步')) : '••••';
+                                                return `
+                                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-semibold">
+                                                        <span>PIN: <span class="font-mono tracking-wider">${escapeHtml(pinTxt)}</span></span>
+                                                        <button type="button" onclick="toggleRevealUserPin('${escapeHtml(u.id)}')" class="px-1.5 py-0.5 rounded bg-white hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[10px] font-bold transition">
+                                                            ${isRevealed ? '隱藏' : '顯示'}
+                                                        </button>
+                                                    </span>
+                                                `;
+                                            })() : '<span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-500 text-[11px] font-medium">未設 PIN</span>'}
                                             ${u.role !== 'GENERAL_USER' ? `
                                                 <button type="button" onclick="openNotifyAndLeaveModal('${escapeHtml(u.id)}')" class="px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-semibold transition flex items-center gap-1" title="設定 LINE 通知開關與請假職務代理">
                                                     <i data-lucide="bell-ring" class="w-3.5 h-3.5"></i> 通知／代班
@@ -7114,7 +7187,7 @@
                         renderNavigation();
                         renderCurrentView();
                         if (isPendingConfirm && deputyObj && deputyObj.lineId) {
-                            dispatchLineBotNotification({
+                            sendLineBotNotification({
                                 category: 'MUTUAL_LEAVE_REQUEST',
                                 targetLineId: deputyObj.lineId,
                                 recipients: deputyObj.name,
@@ -7145,20 +7218,23 @@
         }
 
         function openUserPinModal(userId) {
-            if (!isRealSuperAdmin()) {
-                showToast('僅總管理者可設定成員的 PWA 登入 PIN 碼。', 'error');
+            if (!state.currentUser) return;
+            const targetId = userId || state.currentUser.id;
+            const isSelf = String(targetId) === String(state.currentUser.id);
+            if (!isRealSuperAdmin() && !isSelf) {
+                showToast('僅可設定自己的 PIN 碼，或由總管理者協助設定。', 'error');
                 return;
             }
-            const user = getUserById(userId);
+            const user = getUserById(targetId) || (isSelf ? state.currentUser : null);
             if (!user) return;
             openModal(`
                 <div class="p-6 border-b border-slate-100 flex items-center justify-between">
-                    <h3 class="font-bold text-slate-900 text-lg">設定 PWA 免跳轉登入 PIN 碼</h3>
+                    <h3 class="font-bold text-slate-900 text-lg">${isSelf ? '設定我的 PWA 登入 PIN 碼' : '設定成員 PWA 登入 PIN 碼'}</h3>
                     <button type="button" onclick="closeModal()" class="p-1.5 rounded-xl hover:bg-slate-100 text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
                 </div>
                 <div class="p-6 space-y-4">
                     <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
-                        <div class="font-bold text-slate-900 text-sm">${escapeHtml(user.name)}</div>
+                        <div class="font-bold text-slate-900 text-sm">${escapeHtml(user.name)}${isSelf ? '（我）' : ''}</div>
                         <div class="text-xs text-slate-500 mt-0.5">${escapeHtml(user.dept || '')} • 目前狀態：${user.hasPin ? '<span class="text-emerald-700 font-semibold">已設定 PIN 碼</span>' : '尚未設定 PIN 碼'}</div>
                     </div>
                     <div>
@@ -7167,7 +7243,7 @@
                             <input id="f-user-pin" type="text" inputmode="numeric" maxlength="6" placeholder="例如：1234 或 080888" onkeydown="if(event.key==='Enter')submitUserPin('${escapeHtml(user.id)}')" class="w-full px-3.5 py-2.5 pr-16 rounded-xl border border-slate-200 text-sm font-mono tracking-widest focus:outline-none focus:border-line">
                             <button type="button" onclick="const inp=document.getElementById('f-user-pin');if(inp){inp.type=inp.type==='password'?'text':'password';this.textContent=inp.type==='password'?'顯示':'隱藏';}" class="absolute right-2 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-semibold text-slate-600">隱藏</button>
                         </div>
-                        <p class="text-[11px] text-slate-500 mt-1.5">設定後，該成員於手機桌面 PWA 捷徑可直接以「姓名 + PIN 碼」登入，完全不需跳轉 LINE；PIN 碼僅存於雲端後端驗證，不會在前端顯示。</p>
+                        <p class="text-[11px] text-slate-500 mt-1.5">設定後，於手機桌面 PWA 捷徑可直接以「姓名 + PIN 碼」登入，不需跳轉 LINE；若不慎忘記 PIN 碼，可隨時聯繫總管理者於「人員考核與任用」查詢或重設。</p>
                     </div>
                     <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
                         ${user.hasPin ? `
@@ -7187,8 +7263,10 @@
         }
 
         async function submitUserPin(userId, triggerBtn = null) {
-            if (!isRealSuperAdmin()) return;
-            const user = getUserById(userId);
+            if (!state.currentUser) return;
+            const isSelf = String(userId) === String(state.currentUser.id);
+            if (!isRealSuperAdmin() && !isSelf) return;
+            const user = getUserById(userId) || (isSelf ? state.currentUser : null);
             if (!user) return;
             const pin = normalizePinDigits(document.getElementById('f-user-pin')?.value || '');
             if (!/^[0-9]{4,6}$/.test(pin)) {
@@ -7211,8 +7289,11 @@
                             return;
                         }
                         user.hasPin = true;
+                        if (isSelf && state.currentUser) state.currentUser.hasPin = true;
+                        if (isRealSuperAdmin()) state.adminPinMap[String(userId)] = pin;
                         state.auditLogs.unshift(auditLog);
                         closeModal();
+                        syncUserHeaderAndSwitches();
                         renderCurrentView();
                         showToast(`已成功為「${user.name}」設定 PWA 登入 PIN 碼！`, 'success');
                     } catch (err) {
@@ -7229,8 +7310,10 @@
         }
 
         async function clearUserPin(userId, triggerBtn = null) {
-            if (!isRealSuperAdmin()) return;
-            const user = getUserById(userId);
+            if (!state.currentUser) return;
+            const isSelf = String(userId) === String(state.currentUser.id);
+            if (!isRealSuperAdmin() && !isSelf) return;
+            const user = getUserById(userId) || (isSelf ? state.currentUser : null);
             if (!user) return;
             const auditLog = {
                 id: 'LOG-' + Date.now(),
@@ -7248,8 +7331,11 @@
                             return;
                         }
                         user.hasPin = false;
+                        if (isSelf && state.currentUser) state.currentUser.hasPin = false;
+                        delete state.adminPinMap[String(userId)];
                         state.auditLogs.unshift(auditLog);
                         closeModal();
+                        syncUserHeaderAndSwitches();
                         renderCurrentView();
                         showToast(`已清除「${user.name}」的 PIN 碼。`, 'info');
                     } catch (err) {
