@@ -462,7 +462,7 @@
                 key: 'INSTRUMENT_ADMIN',
                 label: '儀器管理者',
                 level: 2,
-                desc: '負責儀器儲位資料維護、配件與庫存管理與借出入預借申請審核',
+                desc: '負責儀器設備資料維護、配件與庫存管理與借出入預借申請審核',
                 badgeClass: 'bg-sky-50 text-sky-700 border-sky-200',
                 permissions: ['MANAGE_INSTRUMENTS', 'APPROVE_BORROW', 'BORROW_RETURN']
             },
@@ -1494,7 +1494,7 @@
                 lines: [
                     { label: '需關注總數', value: `${alerts.length} 台儀器` },
                     ...alerts.map(({ inst, cal }) => ({
-                        label: `${inst.id} [${inst.location}]`,
+                        label: `${inst.name} (${inst.id})`,
                         value: `${inst.name} (${cal.label})`
                     }))
                 ],
@@ -1793,15 +1793,14 @@
                 showToast('目前沒有可匯出的儀器資料。', 'warning');
                 return;
             }
-            const headers = ['資產編號', '儲位', '儀器名稱', '廠牌', '型號', '出廠序號', '分類', '總數量', '目前可借數', '狀態', '無須校正', '上次校正日', '下次校正到期日', '校正狀態', '箱內配件清單', '目前借用人', '應歸還日'];
+            const headers = ['儀器名稱', '資產編號', '廠牌', '型號', '出廠序號', '分類', '總數量', '目前可借數', '狀態', '無須校正', '上次校正日', '下次校正到期日', '校正狀態', '箱內配件清單', '目前借用人', '應歸還日'];
             const rows = list.map(inst => {
                 const st = INST_STATUS[inst.status] || INST_STATUS.AVAILABLE;
                 const cal = getCalibrationStatus(inst);
                 const holder = inst.currentHolderId ? getUserById(inst.currentHolderId) : null;
                 return [
-                    inst.id,
-                    inst.location,
                     inst.name,
+                    inst.id,
                     inst.brand,
                     inst.model,
                     inst.serialNo,
@@ -1928,7 +1927,7 @@
 
                 const rows = [
                     ['資產編號 (Asset ID)', inst.id],
-                    ['倉儲儲位 (Bin Location)', inst.location],
+                    ['資產編號', inst.id],
                     ['儀器名稱 (Equipment)', inst.name],
                     ['廠牌 / 型號 (Brand / Model)', `${inst.brand || '-'} / ${inst.model || '-'}`],
                     ['出廠序號 (Serial No.)', inst.serialNo],
@@ -3050,7 +3049,7 @@
                                             <div class="min-w-0">
                                                 <div class="text-xs font-bold text-slate-900">${escapeHtml(inst.id)} - ${escapeHtml(inst.name)}${booking.qty > 1 ? ` ×${booking.qty}` : ''}</div>
                                                 <div class="text-[11px] ${booking.isOverdue ? 'text-rose-600 font-semibold' : 'text-slate-500'} mt-0.5">
-                                                    儲位：${escapeHtml(inst.location)}｜應歸還日：${escapeHtml(booking.endDate)}${booking.isOverdue ? ` (已逾期 ${booking.overdueDays} 天)` : ''}
+                                                    應歸還日：${escapeHtml(booking.endDate)}${booking.isOverdue ? ` (已逾期 ${booking.overdueDays} 天)` : ''}
                                                 </div>
                                             </div>
                                             ${hasPendingReturn
@@ -3123,11 +3122,10 @@
                             <div class="flex items-start justify-between gap-2">
                                 <div class="min-w-0">
                                     <div class="flex items-center gap-1.5 flex-wrap">
-                                        <span class="font-mono text-xs font-bold text-slate-900">${escapeHtml(inst.id)}</span>
-                                        ${inst.location ? `<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-mono font-semibold">儲位 ${escapeHtml(inst.location)}</span>` : ''}
+                                        <h4 class="font-bold text-slate-900 text-sm leading-snug">${escapeHtml(inst.name)}</h4>
                                         ${totalQty > 1 ? `<span class="px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 border border-sky-200 text-[10px] font-bold">在庫 ${availQty}/${totalQty}</span>` : ''}
                                     </div>
-                                    <h4 class="font-bold text-slate-900 text-sm mt-1.5 leading-snug">${escapeHtml(inst.name)}</h4>
+                                    <div class="font-mono text-xs font-semibold text-slate-600 mt-1">${escapeHtml(inst.id)}</div>
                                     <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(inst.brand)} ${escapeHtml(inst.model)} • S/N: ${escapeHtml(inst.serialNo)}</p>
                                 </div>
                                 <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold border shrink-0 flex items-center gap-1.5 ${overdueBooking ? 'bg-rose-600 text-white border-rose-600' : st.badgeClass}">
@@ -3239,7 +3237,7 @@
                     <div class="flex flex-col md:flex-row gap-3">
                         <div class="relative flex-1">
                             <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-                            <input id="inventory-search-input" type="text" value="${escapeHtml(state.filters.search)}" oninput="state.filters.search=this.value; renderInventoryCardsOnly();" placeholder="搜尋資產編號、名稱、儲位(如 A-01-01)、廠牌或序號..." class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-line">
+                            <input id="inventory-search-input" type="text" value="${escapeHtml(state.filters.search)}" oninput="state.filters.search=this.value; renderInventoryCardsOnly();" placeholder="搜尋儀器名稱、資產編號、廠牌或序號..." class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-line">
                         </div>
                         <div class="flex flex-wrap items-center gap-2">
                             <select onchange="state.filters.status=this.value; renderInventoryCardsOnly();" class="px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-medium bg-white focus:outline-none focus:border-line">
@@ -3486,7 +3484,7 @@
                                 <!-- 表頭列 -->
                                 <div class="flex border-b border-slate-200 bg-slate-50 sticky top-0 z-20">
                                     <div class="w-[170px] sm:w-[210px] shrink-0 px-4 py-2.5 text-xs font-bold text-slate-600 border-r border-slate-200 sticky left-0 bg-slate-50 z-30">
-                                        ${state.calendar.timelineGroup === 'user' ? '借用人員 / 部門' : '儀器名稱 / 編號儲位'}
+                                        ${state.calendar.timelineGroup === 'user' ? '借用人員 / 部門' : '儀器名稱 / 資產編號'}
                                     </div>
                                     <div class="flex-1 grid" style="grid-template-columns: repeat(${numDays}, minmax(${colMinW}px, 1fr));">
                                         ${days.map(d => `
@@ -3776,8 +3774,8 @@
                                 ` : freeInstrumentsOnSelected.map(inst => `
                                     <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 hover:bg-slate-100/80 transition">
                                         <div class="min-w-0">
-                                            <div class="font-mono text-[11px] font-bold text-slate-800">${escapeHtml(inst.id)}${inst.location ? ` <span class="font-normal text-slate-400">[${escapeHtml(inst.location)}]</span>` : ''}</div>
-                                            <div class="text-xs text-slate-600 truncate">${escapeHtml(inst.name)}</div>
+                                            <div class="text-xs font-bold text-slate-900 truncate">${escapeHtml(inst.name)}</div>
+                                            <div class="font-mono text-[11px] text-slate-500">${escapeHtml(inst.id)}</div>
                                         </div>
                                         <button type="button" onclick="openBorrowModal('${escapeHtml(inst.id)}', '${escapeHtml(selectedDate)}', 'RESERVE')" class="px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-[11px] font-semibold shrink-0 transition">預借</button>
                                     </div>
@@ -3897,7 +3895,7 @@
                     <div class="bg-slate-50 rounded-2xl p-4 space-y-2 border border-slate-200/70">
                         <div class="flex justify-between gap-2"><span class="text-slate-400">借用 / 預借人</span><strong class="text-slate-900">${escapeHtml(user ? `${user.name} (${user.dept})` : booking.userId)}</strong></div>
                         <div class="flex justify-between gap-2"><span class="text-slate-400">儀器設備</span><strong class="text-slate-900 text-right">${escapeHtml(inst.name)} (${escapeHtml(inst.id)})</strong></div>
-                        <div class="flex justify-between gap-2"><span class="text-slate-400">儲位 / 數量</span><strong class="font-mono text-slate-800">${escapeHtml(inst.location)} • ${booking.qty} 組</strong></div>
+                        <div class="flex justify-between gap-2"><span class="text-slate-400">借用數量</span><strong class="font-mono text-slate-800">${booking.qty} 組</strong></div>
                         <div class="flex justify-between gap-2"><span class="text-slate-400">借用期間</span><strong class="font-mono ${booking.isOverdue ? 'text-rose-600' : 'text-purple-700'}">${escapeHtml(booking.startDate)} ~ ${escapeHtml(booking.endDate)} (${daysBetween(booking.startDate, booking.endDate) + 1} 天)</strong></div>
                         ${booking.projectCode ? `<div class="flex justify-between gap-2"><span class="text-slate-400">專案代號</span><span class="text-slate-800 font-medium">${escapeHtml(booking.projectCode)}</span></div>` : ''}
                         ${booking.purpose ? `<div class="pt-1 border-t border-slate-200/70"><span class="text-slate-400 block mb-0.5">用途說明：</span><span class="text-slate-700">${escapeHtml(booking.purpose)}</span></div>` : ''}
@@ -4110,7 +4108,7 @@
                             <label class="text-xs font-bold text-slate-800">勾選欲申請的儀器（可複選）*</label>
                             <span id="batch-selected-count" class="px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-700 text-[11px] font-bold">已選 0 項</span>
                         </div>
-                        <input id="batch-search-input" type="text" placeholder="快速篩選儀器名稱、編號或儲位..." oninput="refreshBatchInstrumentList()" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-line">
+                        <input id="batch-search-input" type="text" placeholder="快速篩選儀器名稱或資產編號..." oninput="refreshBatchInstrumentList()" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-line">
                         <div id="batch-inst-list" class="space-y-1.5 max-h-52 overflow-y-auto pr-1"></div>
                     </div>
 
@@ -4666,7 +4664,7 @@
                                                 <span class="font-mono text-xs font-bold text-slate-800">${escapeHtml(req.id)}</span>
                                                 <span class="text-xs text-slate-400">${escapeHtml(req.createdAt)}</span>
                                             </div>
-                                            <div class="text-sm font-bold text-slate-900">${escapeHtml(inst ? `${inst.id}｜${inst.name} (儲位 ${inst.location})` : req.instrumentId)}${getReqQty(req) > 1 ? ` ×${getReqQty(req)}` : ''}</div>
+                                            <div class="text-sm font-bold text-slate-900">${escapeHtml(inst ? `${inst.name} (${inst.id})` : req.instrumentId)}${getReqQty(req) > 1 ? ` ×${getReqQty(req)}` : ''}</div>
                                             <div class="text-xs text-slate-600">
                                                 申請人：<strong>${escapeHtml(applicant ? `${applicant.name} (${applicant.dept})` : req.userId)}</strong>｜專案：${escapeHtml(req.projectCode)}｜期間：<strong class="font-mono">${escapeHtml(getReqStartDate(req))} ~ ${escapeHtml(getReqEndDate(req))}</strong>
                                             </div>
@@ -4707,7 +4705,7 @@
                                                 <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-700">預借期間 ${escapeHtml(getReqStartDate(req))} ~ ${escapeHtml(getReqEndDate(req))}</span>
                                                 <span class="font-mono text-xs font-bold text-slate-800">${escapeHtml(req.id)}</span>
                                             </div>
-                                            <div class="text-sm font-bold text-slate-900">${escapeHtml(inst ? `${inst.id}｜${inst.name} (儲位 ${inst.location})` : req.instrumentId)}${qty > 1 ? ` ×${qty}` : ''}</div>
+                                            <div class="text-sm font-bold text-slate-900">${escapeHtml(inst ? `${inst.name} (${inst.id})` : req.instrumentId)}${qty > 1 ? ` ×${qty}` : ''}</div>
                                             <div class="text-xs text-slate-600">預借人：<strong>${escapeHtml(applicant ? applicant.name : req.userId)}</strong>｜專案：${escapeHtml(req.projectCode)}</div>
                                         </div>
                                         <div class="flex items-center gap-2 shrink-0">
@@ -4802,7 +4800,7 @@
                             <table class="w-full text-left text-xs">
                                 <thead class="bg-slate-50 text-slate-500 border-b border-slate-200">
                                     <tr>
-                                        <th class="px-5 py-3.5 font-semibold">儀器 / 儲位</th>
+                                        <th class="px-5 py-3.5 font-semibold">儀器名稱 / 財編</th>
                                         <th class="px-5 py-3.5 font-semibold">校正日期 / 下次到期</th>
                                         <th class="px-5 py-3.5 font-semibold">到期警示狀態</th>
                                         <th class="px-5 py-3.5 font-semibold">設備狀態調整</th>
@@ -4817,8 +4815,8 @@
                                         return `
                                             <tr class="hover:bg-slate-50/60">
                                                 <td class="px-5 py-4">
-                                                    <div class="font-mono font-bold text-slate-900">${escapeHtml(inst.id)}${inst.location ? ` <span class="text-slate-400 font-normal">[${escapeHtml(inst.location)}]</span>` : ''}</div>
-                                                    <div class="text-slate-700 font-medium mt-0.5">${escapeHtml(inst.name)}</div>
+                                                    <div class="font-bold text-slate-900">${escapeHtml(inst.name)}</div>
+                                                    <div class="font-mono text-xs text-slate-500 mt-0.5">${escapeHtml(inst.id)}</div>
                                                 </td>
                                                 <td class="px-5 py-4 font-mono">
                                                     ${inst.noCalibration ? `<span class="text-slate-400">免校正項目</span>` : `
@@ -5396,7 +5394,7 @@
                 </div>
                 <div class="p-6 space-y-4">
                     <form onsubmit="handleScannerSearch(event)" class="flex gap-2">
-                        <input id="scanner-code-input" type="text" autofocus placeholder="掃描或輸入資產編號、序號、儲位 (如 EQ-7574)..." oninput="renderScannerResults(this.value)" class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono focus:outline-none focus:border-line">
+                        <input id="scanner-code-input" type="text" autofocus placeholder="掃描或輸入儀器名稱、資產編號或序號 (如 EQ-7574)..." oninput="renderScannerResults(this.value)" class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono focus:outline-none focus:border-line">
                         <button type="submit" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shrink-0">查詢</button>
                     </form>
                     <div id="scanner-results-box" class="space-y-2.5 max-h-72 overflow-y-auto">
@@ -5440,7 +5438,7 @@
                 return `
                     <div class="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-2">
                         <div class="flex items-center justify-between gap-2">
-                            <span class="font-mono text-xs font-bold text-slate-900">${escapeHtml(inst.id)}${inst.location ? ` <span class="text-slate-400 font-normal">[${escapeHtml(inst.location)}]</span>` : ''}</span>
+                            <span class="text-xs font-bold text-slate-900">${escapeHtml(inst.name)} <span class="font-mono font-normal text-slate-500">(${escapeHtml(inst.id)})</span></span>
                             <span class="px-2 py-0.5 rounded-full text-[10px] border ${st.badgeClass}">${st.label}</span>
                         </div>
                         <div class="text-xs font-semibold text-slate-800">${escapeHtml(inst.name)}</div>
@@ -5862,7 +5860,7 @@
                 <form onsubmit="submitReturnRequest(event, '${escapeHtml(inst.id)}', '${escapeHtml(targetBorrowReqId)}', ${retQty})" class="p-6 space-y-4 max-h-[82vh] overflow-y-auto">
                     <div class="bg-slate-50 rounded-2xl p-3.5 text-xs border border-slate-200/70">
                         <div class="font-bold text-slate-900">${escapeHtml(inst.id)}｜${escapeHtml(inst.name)}${retQty > 1 ? ` ×${retQty}` : ''}</div>
-                        <div class="text-slate-500 mt-0.5">原歸位儲位：${escapeHtml(inst.location)} • 原訂歸還日：${escapeHtml(targetBooking ? targetBooking.endDate : (inst.currentDueDate || '-'))}</div>
+                        <div class="text-slate-500 mt-0.5">原訂歸還日：${escapeHtml(targetBooking ? targetBooking.endDate : (inst.currentDueDate || '-'))}</div>
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">實際歸還日期 *</label>
@@ -6043,7 +6041,7 @@
 
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">歸還備註（選填）</label>
-                        <input id="batch-return-note" type="text" placeholder="例如：專案提早完成，已放回原儲位" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+                        <input id="batch-return-note" type="text" placeholder="例如：專案提早完成，已完成設備點交歸還" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
                     </div>
 
                     <div class="pt-2 flex justify-end gap-2">
@@ -6271,7 +6269,7 @@
                     <div class="bg-slate-50 rounded-2xl p-4 text-xs space-y-1.5 border border-slate-200/70">
                         <div><span class="text-slate-400">單號：</span><strong class="font-mono">${escapeHtml(req.id)}</strong> (${tMeta.label})</div>
                         <div><span class="text-slate-400">申請人：</span><strong>${escapeHtml(applicant ? `${applicant.name} (${applicant.dept})` : req.userId)}</strong></div>
-                        <div><span class="text-slate-400">儀器：</span><strong>${escapeHtml(inst ? `${inst.id} ${inst.name} (儲位 ${inst.location})` : req.instrumentId)}${getReqQty(req) > 1 ? ` ×${getReqQty(req)}` : ''}</strong></div>
+                        <div><span class="text-slate-400">儀器：</span><strong>${escapeHtml(inst ? `${inst.name} (${inst.id})` : req.instrumentId)}${getReqQty(req) > 1 ? ` ×${getReqQty(req)}` : ''}</strong></div>
                         <div><span class="text-slate-400">預計期間：</span><strong class="font-mono">${escapeHtml(getReqStartDate(req))} ~ ${escapeHtml(getReqEndDate(req))}</strong></div>
                         <div><span class="text-slate-400">說明：</span>${escapeHtml(req.projectCode)}｜${escapeHtml(req.purpose)}</div>
                         ${Array.isArray(req.checkedAccessories) && req.checkedAccessories.length > 0 ? `<div><span class="text-slate-400">已點交配件：</span><span class="text-emerald-700 font-medium">${escapeHtml(req.checkedAccessories.join('、'))}</span></div>` : ''}
@@ -6370,8 +6368,8 @@
                     ],
                     footerNote: decision === 'APPROVED'
                         ? (req.type === 'RESERVE'
-                            ? `請於 ${getReqStartDate(req)} 至儲位 ${inst ? inst.location : ''} 領取設備`
-                            : (req.type === 'BORROW' ? `請至儲位 ${inst ? inst.location : ''} 領取設備` : '系統狀態已同步更新'))
+                            ? `請於 ${getReqStartDate(req)} 前往領取設備`
+                            : (req.type === 'BORROW' ? '核准通過，請前往領取設備' : '系統狀態已同步更新'))
                         : '如有疑問請聯繫儀器管理員'
                 });
 
@@ -6460,7 +6458,7 @@
                         { label: '簽核管理員', value: state.currentUser.name }
                     ],
                     footerNote: decision === 'APPROVED'
-                        ? (isBatchReturn ? '儀器已全數入庫，提早歸還之後續日期已立即釋出' : '請依排程日期前往儲位領取設備')
+                        ? (isBatchReturn ? '儀器已全數入庫，提早歸還之後續日期已立即釋出' : '請依排程日期前往領取設備')
                         : '如有疑問請聯繫儀器管理員'
                 });
 
